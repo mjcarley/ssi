@@ -7,8 +7,15 @@
 #include "bilinear.h"
 #include "praxis.h"
 
-#include "crawl.h"
 #include "ssi.h"
+
+typedef int (* ssi_rks_func_t)(double t, double *f, double *df,
+				int n, void *data) ;
+
+int ssi_rks_step(ssi_rks_func_t func, int n, double t, double h,
+		  double *cfft, int s, double *f, void *data,
+		 double *work, double *err) ;
+double *ssi_rks_butcher_tableau(int *s) ;
 
 void qsort_r(void *base, size_t nmemb, size_t size,
 	     int (*compar)(const void *, const void *, void *),
@@ -38,21 +45,26 @@ static void swap_double_array(double *a, double *b, int n)
  * Linear mapping of coordinate, \f$u'=u_{\min}+(u_{\max}-u_{\min})u\f$
  * 
  * @param u input parameter \f$0\leq u \leq 1\f$;
+ * @param du if not NULL, contains derivative of mapping on exit;
  * @param data pointer to double array of \f$[u_{\min}, u_{\max}]\f$
  * 
  * @return mapped coordinate \f$u'\f$.
  */
 
-double ssi_mapping_linear(double u, void *data)
+double ssi_mapping_linear(double u, double *du, void *data)
 
 {
   double *ulim = data ;
   double um ;
 
-  fprintf(stderr, "untested code\n") ;
-  exit(1) ;
+  /* fprintf(stderr, "untested code\n") ; */
+  /* exit(1) ; */
   
   um = ulim[0] + u*(ulim[1] - ulim[0]) ;
+
+  if ( du == NULL ) return um ;
+
+  *du = ulim[1] - ulim[0] ;
   
   return um ;
 }
@@ -67,7 +79,7 @@ double ssi_mapping_linear(double u, void *data)
  * @return mapped coordinate \f$u'\f$.
  */
 
-double ssi_mapping_cosine(double u, void *data)
+double ssi_mapping_cosine(double u, double *du, void *data)
 
 {
   double th ;
@@ -75,6 +87,10 @@ double ssi_mapping_cosine(double u, void *data)
 
   th = M_PI + u*M_PI ;
   um = 0.5*(1+cos(th)) ;
+  
+  if ( du == NULL ) return um ;
+
+  *du = -0.5*M_PI*sin(th) ;
   
   return um ;
 }
@@ -90,21 +106,26 @@ double ssi_mapping_cosine(double u, void *data)
  * @return mapped coordinate \f$u'\f$.
  */
 
-double ssi_mapping_split_cosine(double u, void *data)
+double ssi_mapping_split_cosine(double u, double *du, void *data)
 
 {
   double th ;
-  double um ;
+  double um, d ;
 
   if ( u < 0.5  ) {
     th = 2.0*(u - 0.5)*M_PI ;
-    /* th = -M_PI + 2.0*M_PI*u ; */
     um = 0.5*(cos(th) - 1) ;
+    d  = -0.5*sin(th)*2.0*M_PI ;
   } else {
     th = 2.0*(u - 0.5)*M_PI ;
     um = 0.5*(1.0 - cos(th)) ;
+    d  = 0.5*sin(th)*2.0*M_PI ;
   }
 
+  if ( du == NULL ) return um ;
+
+  *du = d ;
+  
   return um ;
 }
 
@@ -177,9 +198,9 @@ int ssi_bvh_fill_grid(ssi_bvh_t *bvh, ssi_surface_func_t sfunc, void *data)
   
   n = 1 << bvh->depth ;
   for ( i = 0 ; i <= n ; i ++ ) {
-    u = umfunc((double)i/n, umdata) ;
+    u = umfunc((double)i/n, NULL, umdata) ;
     for ( j = 0 ; j <= n ; j ++ ) {
-      v = vmfunc((double)j/n, vmdata) ;
+      v = vmfunc((double)j/n, NULL, vmdata) ;
       if ( (ret = sfunc(u, v, &(bvh->x[(i*(n+1)+j)*3]), NULL, NULL, data)) ) {
 	return ret ;
       }
@@ -680,11 +701,17 @@ static int find_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
 			     double *work)
 
 {
+  int idx ;
   if ( ray_intersection(bvh1, bvh2, n, i0, j0, i1, j1, fix, uvst) == 0 ) {
     return 0 ;
   }
 
   if ( refine_intersection(bvh1, bvh2, uvst, tol, n, fix, work) == 0 )  {
+    if ( j0 == j1 )
+      idx = j0*(n+1) + i0 ;
+    else
+      idx = i0*(n+1) + j0 + (n+1)*(n+1) ;
+    uvst[4] = idx ;
     return 1 ;
   }
 
@@ -698,12 +725,19 @@ static int find_intersection_swap(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
 				  double *work)
 
 {
+  int idx ;
+  
   if ( ray_intersection(bvh1, bvh2, n, i0, j0, i1, j1, fix, uvst) == 0 ) {
     return 0 ;
   }
 
   if ( refine_intersection(bvh1, bvh2, uvst, tol, n, fix, work) == 0 )  {
     swap_double_array(&(uvst[0]), &(uvst[2]), 2) ;
+    if ( j0 == j1 )
+      idx = j0*(n+1) + i0 ;
+    else
+      idx = i0*(n+1) + j0 + (n+1)*(n+1) ;
+    uvst[4] = idx ;
     return 1 ;
   }
 
@@ -744,23 +778,36 @@ static int compare_points(const void *a, const void *b, void *data)
  * @param ncmax maximum number of intersection points (size of \a c);
  * @param tol tolerance for convergence of intersection points (square of 
  * distance between points as evaluated on the two surfaces);
+ * @param tangent if not zero, estimate intersection curve tangent vector 
+ * at each point;
  * @param work workspace, size at least 27 doubles.
  * 
  * @return 0 on success.
  */
 
-int ssi_surface_surface_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
-				     double *c, int cstr, int *nc, int ncmax,
-				     double tol, double *work)
+int ssi_surface_surface_intersection_points(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
+					    double *c, int cstr, int *nc,
+					    int ncmax,
+					    double tol, int tangent,
+					    double *work)
 
 {
   int i, j, n ;
-
+  double n1[3], n2[3], len, x[3], xu[3], xv[3], u, v ;
+  
   if ( cstr < 4 ) {
     fprintf(stderr, "%s: cstr (%d) must be at least 4\n", __FUNCTION__, cstr) ;
     exit(1) ;
   }
-  
+
+  if ( tangent && cstr < 7 ) {
+    fprintf(stderr,
+	    "%s: cstr (%d) must be at least 7 if tangent is TRUE\n"
+	    , __FUNCTION__, cstr) ;
+    exit(1) ;
+  }
+
+#if 0
   n = (1 << bvh2->depth) ;
 
   for ( i = 1 ; i < n ; i ++ ) {
@@ -781,6 +828,9 @@ int ssi_surface_surface_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
     }
   }
 
+  return 0 ;
+#endif
+  
   n = (1 << bvh1->depth) ;
 
   for ( i = 1 ; i < n ; i ++ ) {
@@ -798,11 +848,58 @@ int ssi_surface_surface_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
 				      &(c[(*nc)*cstr]), tol, 2, work) ;
       (*nc) += find_intersection_swap(bvh2, bvh1, n, i+0, j+0, i+1, j+0,
 				      &(c[(*nc)*cstr]), tol, 3, work) ;
+      (*nc) ++ ; (*nc)-- ;
       /* (*nc) += find_intersection_swap(bvh2, bvh1, n, j+0, i+0, j+0, i+1, */
       /* 				      &(c[(*nc)*cstr]), tol, 3, work) ; */
       /* (*nc) += find_intersection_swap(bvh2, bvh1, n, i+0, j+0, i+1, j+0, */
       /* 				      &(c[(*nc)*cstr]), tol, 2, work) ; */
     }
+  }
+
+  return 0 ;
+  
+  int nt = *nc ;
+  for ( i = 0 ; i < nt ; i ++ ) {
+    /*is point near boundary of bvh2?*/
+    if ( 1.0 - c[i*cstr+2] < 0.05 ) {
+      c[(*nc)*cstr+0] = c[i*cstr+0] ; 
+      c[(*nc)*cstr+1] = c[i*cstr+1] ; 
+      c[(*nc)*cstr+2] = 1.0 ; 
+      c[(*nc)*cstr+3] = c[i*cstr+3] ; 
+      if ( refine_intersection(bvh1, bvh2, &(c[(*nc)*cstr]), tol, n, 2, work)
+	   == 0 ) {
+	(*nc) ++ ;
+      }
+    }
+    if ( c[i*cstr+2] < 0.05 ) {
+      c[(*nc)*cstr+0] = c[i*cstr+0] ;
+      c[(*nc)*cstr+1] = c[i*cstr+1] ;
+      c[(*nc)*cstr+2] = 0.0 ;
+      c[(*nc)*cstr+3] = c[i*cstr+3] ;
+      /* c[i*cstr+2] = 0 ; */
+      if ( refine_intersection(bvh1, bvh2, &(c[i*cstr]), tol, n, 2, work)
+	   == 0 ) {
+	(*nc) ++ ;
+      }
+    }
+  }
+  
+  if ( tangent == 0 ) return 0 ;
+
+  for ( i = 0 ; i < (*nc) ; i ++ ) {
+    u = ssi_bvh_u_global(bvh1,c[i*cstr+0]) ;
+    v = ssi_bvh_v_global(bvh1,c[i*cstr+1]) ;
+    ssi_bvh_function(bvh1)(u, v, x, xu, xv, ssi_bvh_surface_data(bvh1)) ;
+    ssi_vector_cross(n1, xu, xv) ;
+    len = ssi_vector_length(n1) ;
+    ssi_vector_scale(n1, 1.0/len) ;
+    u = ssi_bvh_u_global(bvh2,c[i*cstr+2]) ;
+    v = ssi_bvh_v_global(bvh2,c[i*cstr+3]) ;
+    ssi_bvh_function(bvh2)(u, v, x, xu, xv, ssi_bvh_surface_data(bvh2)) ;
+    ssi_vector_cross(n2, xu, xv) ;
+    len = ssi_vector_length(n2) ;
+    ssi_vector_scale(n2, 1.0/len) ;    
+    ssi_vector_cross(&(c[i*cstr+4]), n1, n2) ;
   }
   
   return 0 ;
@@ -853,69 +950,69 @@ int ssi_curve_sort_points(double *c, int cstr, int nc, int *dup, int *nd)
   return 0 ;
 }
 
-static int point_is_duplicate(int *dup, int nd, int p, int *d)
+/* static int point_is_duplicate(int *dup, int nd, int p, int *d) */
 
-{
-  int i ;
+/* { */
+/*   int i ; */
   
-  for ( i = 0 ; i < nd ; i ++ ) {
-    if ( (dup[2*i+0] == p) || (dup[2*i+1] == p) ) {
-      *d = i ; return 1 ;
-    }
-  }
+/*   for ( i = 0 ; i < nd ; i ++ ) { */
+/*     if ( (dup[2*i+0] == p) || (dup[2*i+1] == p) ) { */
+/*       *d = i ; return 1 ; */
+/*     } */
+/*   } */
   
-  return 0 ;
-}
+/*   return 0 ; */
+/* } */
 
-static void closest_point(double *c, int cstr, int p, int dup[],
-			  int *pc, int *pf)
+/* static void closest_point(double *c, int cstr, int p, int dup[], */
+/* 			  int *pc, int *pf) */
 
-{
-  double di, dj ;
-  int i, j ;
+/* { */
+/*   double di, dj ; */
+/*   int i, j ; */
 
-  i = dup[0] ; j = dup[1] ;
-  di =
-    (c[p*cstr+0] - c[i*cstr+0])*(c[p*cstr+0] - c[i*cstr+0]) + 
-    (c[p*cstr+1] - c[i*cstr+1])*(c[p*cstr+1] - c[i*cstr+1]) + 
-    (c[p*cstr+2] - c[i*cstr+2])*(c[p*cstr+2] - c[i*cstr+2]) + 
-    (c[p*cstr+3] - c[i*cstr+3])*(c[p*cstr+3] - c[i*cstr+3]) ;
-  dj =
-    (c[p*cstr+0] - c[j*cstr+0])*(c[p*cstr+0] - c[j*cstr+0]) + 
-    (c[p*cstr+1] - c[j*cstr+1])*(c[p*cstr+1] - c[j*cstr+1]) + 
-    (c[p*cstr+2] - c[j*cstr+2])*(c[p*cstr+2] - c[j*cstr+2]) + 
-    (c[p*cstr+3] - c[j*cstr+3])*(c[p*cstr+3] - c[j*cstr+3]) ;
+/*   i = dup[0] ; j = dup[1] ; */
+/*   di = */
+/*     (c[p*cstr+0] - c[i*cstr+0])*(c[p*cstr+0] - c[i*cstr+0]) +  */
+/*     (c[p*cstr+1] - c[i*cstr+1])*(c[p*cstr+1] - c[i*cstr+1]) +  */
+/*     (c[p*cstr+2] - c[i*cstr+2])*(c[p*cstr+2] - c[i*cstr+2]) +  */
+/*     (c[p*cstr+3] - c[i*cstr+3])*(c[p*cstr+3] - c[i*cstr+3]) ; */
+/*   dj = */
+/*     (c[p*cstr+0] - c[j*cstr+0])*(c[p*cstr+0] - c[j*cstr+0]) +  */
+/*     (c[p*cstr+1] - c[j*cstr+1])*(c[p*cstr+1] - c[j*cstr+1]) +  */
+/*     (c[p*cstr+2] - c[j*cstr+2])*(c[p*cstr+2] - c[j*cstr+2]) +  */
+/*     (c[p*cstr+3] - c[j*cstr+3])*(c[p*cstr+3] - c[j*cstr+3]) ; */
 
-  if ( di < dj ) {
-    *pc = i ; *pf = j ;
-  } else {
-    *pc = j ; *pf = i ;
-  }
+/*   if ( di < dj ) { */
+/*     *pc = i ; *pf = j ; */
+/*   } else { */
+/*     *pc = j ; *pf = i ; */
+/*   } */
   
-  return ;
-}
+/*   return ; */
+/* } */
 
-static void insert_point(int *p, int np, int idx, int pi)
+/* static void insert_point(int *p, int np, int idx, int pi) */
 
-{
-  int i ;
+/* { */
+/*   int i ; */
 
-  for ( i = np ; i >= idx ; i -- ) p[i] = p[i-1] ;
+/*   for ( i = np ; i >= idx ; i -- ) p[i] = p[i-1] ; */
 
-  p[idx] = pi ;
+/*   p[idx] = pi ; */
   
-  return ;
-}
+/*   return ; */
+/* } */
 
-static void delete_point(int *p, int np, int idx)
+/* static void delete_point(int *p, int np, int idx) */
 
-{
-  int i ;
+/* { */
+/*   int i ; */
 
-  for ( i = idx ; i < np ; i ++ ) p[i] = p[i+1] ;
+/*   for ( i = idx ; i < np ; i ++ ) p[i] = p[i+1] ; */
   
-  return ;
-}
+/*   return ; */
+/* } */
 
 static void uv_midpoint(double *uv1, double *uv2, double *uv, int *fix)
 
@@ -935,126 +1032,6 @@ static void uv_midpoint(double *uv1, double *uv2, double *uv, int *fix)
   return ;
 }
 
-/** 
- * Join intersection points into intersection curves.
- *
- * Intersection curves are output as a list of indices in \a p and
- * individual curves in the list are found using the break points in
- * \a brks:
- *
- * \code
- * for ( i = 0 ; i < nb ; i ++ ) {
- *   for ( j = brks[i] ; j < brks[i+1] ; j ++ ) {
- *     pointer to coordinates on curve is &(c[p[j]*cstr])
- *   }
- * }
- * \endcode
- * 
- * @param bvh1 initialised ::ss_bvh_t for first surface;
- * @param bvh2 initialised ::ss_bvh_t for second surface;
- * @param c list of intersection points from 
- * ::ssi_surface_surface_intersection, sorted by ::ssi_curve_sort_points;
- * @param cstr stride in \a c;
- * @param nc number of intersection points;
- * @param dup list of duplicates from ::ssi_curve_sort_points;
- * @param nd number of duplicate points.
- * @param p on exit, ordered indices of points on intersection curves;
- * @param brks indices in \a p of breakpoints between curves;
- * @param nb on exit, number of breakpoints;
- * @param ws workspace, at least 27 doubles.
- * 
- * @return 0 on success.
- */
-
-int ssi_curve_join_points(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
-			  double *c, int cstr, int *nc, int *dup, int nd,
-			  int *p, int *brks, int *nb, ssi_crawl_workspace_t *ws)
-
-{
-  int np, i, j, pc, pf, off, fix ;
-  double *x1, *x2, d1, *uv, work[27] ;
-  
-  brks[0] = 0 ; *nb = 0 ;
-
-  d1 = 1.0 / (1 << bvh1->depth ) ;
-  /* d2 = 1.0 / (1 << bvh2->depth ) ; */
-
-  ws->dlim = 2.0*M_SQRT2*d1 ;
-  ssi_crawl(ws, &(p[brks[(*nb)]]), &np) ;
-  /* brks[1] = np ; (*nb) ++ ; */
-  /* return 0 ; */
-  
-  while ( np > 0 ) {
-    off = brks[(*nb)] ;
-    for ( i = 0 ; i < np ; i ++ ) {
-      if ( point_is_duplicate(dup, nd, p[off+i], &j) ) {
-	/*find which point is closer, insert it and add a break*/
-	closest_point(c, cstr, p[off+i-1], &(dup[j*2]), &pc, &pf) ;
-	p[off+i] = pc ;
-	insert_point(p, brks[(*nb)]+np, off+i+1, pf) ; np ++ ;
-	dup[2*j+0] = -dup[2*j+0] ; dup[2*j+1] = -dup[2*j+1] ;
-	brks[(*nb) + 1] = off + i + 1 ; (*nb) ++ ;
-      }      
-    }
-
-    /* brks[(*nb) + 1] = brks[(*nb)] + np ; (*nb) ++ ; */
-    brks[(*nb) + 1] = off + np ; (*nb) ++ ;
-    ssi_crawl(ws, &(p[brks[(*nb)]]), &np) ;
-  }
-
-  /* return 0 ; */
-
-  for ( i = 0 ; i < (*nb) ; i ++ ) {
-    for ( j = brks[i] ; j < brks[i+1] - 1 ; j ++ ) {
-      x1 = &(c[p[j+0]*cstr]) ;
-      x2 = &(c[p[j+1]*cstr]) ;
-      /* if ( ssi_point_is_boundary(x1) && ssi_point_is_boundary(x2) ) { */
-	/*check distance between boundary points*/
-	if ( ABS(x1[0] - x2[0]) > d1 ||
-	     ABS(x1[1] - x2[1]) > d1
-	     /* || */
-	     /* ABS(x1[2] - x2[2]) > d2 || */
-	     /* ABS(x1[3] - x2[3]) > d2 */
-	     ) {
-	  uv = &(c[(*nc)*cstr]) ;
-	  uv_midpoint(x1, x2, uv, &fix) ;
-	  /* if ( refine_intersection(bvh1, bvh2, uv, 1e-12, */
-	  /* 			   1 << bvh2->depth, fix, work) == 0 ) { */
-	  /*   insert_point(brks, (*nb) + 1, i + 1, j + 1) ; (*nb) ++ ; */
-	  /*   insert_point(p, brks[(*nb)], j+1, (*nc)) ; np ++ ; */
-	  /*   (*nc) ++ ; */
-	  /*   for ( k = i + 1 ; k <= (*nb) ; k ++ ) brks[k] ++ ; */
-	  /* } else { */
-	  /*   /\*split the curve*\/ */
-	  /*   insert_point(brks, (*nb) + 1, i + 1, j + 1) ; (*nb) ++ ; */
-	  /* } */
-	  /* fix = 1 ; */
-	  if ( refine_intersection(bvh1, bvh2, uv, 1e-14,
-				   1 << bvh2->depth, fix, work) != 0 ) {
-	    /*split the curve*/
-	    insert_point(brks, (*nb) + 1, i + 1, j + 1) ; (*nb) ++ ;
-	  }
-	}
-    }
-    /* } */
-  }
-  
-  return 0 ;
-  
-  /*remove single point curves*/
-  for ( i = 0 ; i < (*nb) ; i ++ ) {
-    if ( brks[i+1] == brks[i] + 1 ) {
-      /*remove the single point from the global list of points*/
-      delete_point(   p,    brks[(*nb)], brks[i]) ; brks[(*nb)] -- ;
-      /*remove the breakpoints for the single point*/
-      delete_point(brks, (*nb),       i) ; (*nb) -- ;
-      for ( j = i ; j <= (*nb) ; j ++ ) brks[j] -- ;
-    }
-  }
-  
-  return 0 ;
-}
-
 double ssi_bvh_u_global(ssi_bvh_t *bvh, double ul)
 
 {
@@ -1072,7 +1049,7 @@ double ssi_bvh_u_global(ssi_bvh_t *bvh, double ul)
   /*   exit(1) ; */
   /* } */
 
-  ug = mfunc(ul, ssi_bvh_mapping_data_u(bvh)) ;
+  ug = mfunc(ul, NULL, ssi_bvh_mapping_data_u(bvh)) ;
 
   return ug ;
 }
@@ -1094,7 +1071,7 @@ double ssi_bvh_v_global(ssi_bvh_t *bvh, double vl)
   /*   exit(1) ; */
   /* } */
   
-  vg = mfunc(vl, ssi_bvh_mapping_data_v(bvh)) ;
+  vg = mfunc(vl, NULL, ssi_bvh_mapping_data_v(bvh)) ;
   
   return vg ;
 }
@@ -1104,6 +1081,300 @@ int ssi_point_is_boundary(double *v)
 {
   if ( v[0] == 0 || v[0] == 1 || v[1] == 0 || v[1] == 1 ) return 1 ;
   if ( v[2] == 0 || v[2] == 1 || v[3] == 0 || v[3] == 1 ) return 2 ;
+  
+  return 0 ;
+}
+
+int ssi_curve_edge_check(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
+			 double *uv1, double *uv2,
+			 double tol, double *uv, double *work)
+
+{
+  double uvi[4], d1, d2, d, C ; 
+  int fix, r ;
+
+  uv_midpoint(uv1, uv2, uvi, &fix) ;
+
+  r = refine_intersection(bvh1, bvh2, uvi, tol, 1 << bvh2->depth, fix, work) ;
+
+  d  = (uv1[0] - uv2[0])*(uv1[0] - uv2[0]) +
+    (uv1[1] - uv2[1])*(uv1[1] - uv2[1]) ;
+  d1 = (uv1[0] - uvi[0])*(uv1[0] - uvi[0]) +
+    (uv1[1] - uvi[1])*(uv1[1] - uvi[1]) ;
+  d2 = (uvi[0] - uv2[0])*(uvi[0] - uv2[0]) +
+    (uvi[1] - uv2[1])*(uvi[1] - uv2[1]) ;
+
+  if ( uv != NULL ) {
+    uv[0] = uvi[0] ; uv[1] = uvi[1] ; uv[2] = uvi[2] ; uv[3] = uvi[3] ; 
+  }
+
+  d = sqrt(d) ; d1 = sqrt(d1) ; d2 = sqrt(d2) ;
+
+  C = (d1*d1 + d2*d2 - d*d)/2.0/d1/d2 ;
+  C = acos(C) ;
+
+  if ( C <= 0.25*M_PI && d > 1e-9 ) return 1 ;
+  
+  /* if ( ABS(C) < cos(M_PI/4.0) && d > tol ) */
+  /*   return 1 ; */
+  
+  /* if ( d < d1 + d2 && d > tol ) return 1 ; */
+  
+  /* d  = (uv1[2] - uv2[2])*(uv1[2] - uv2[2]) + */
+  /*   (uv1[3] - uv2[3])*(uv1[3] - uv2[3]) ; */
+  /* d1 = (uv1[2] - uvi[2])*(uv1[2] - uvi[2]) + */
+  /*   (uv1[3] - uvi[3])*(uv1[3] - uvi[3]) ; */
+  /* d2 = (uvi[2] - uv2[2])*(uvi[2] - uv2[2]) + */
+  /*   (uvi[3] - uv2[3])*(uvi[3] - uv2[3]) ; */
+
+  /* if ( d < d1 + d2 ) return 1 ; */
+
+  return r ;
+}
+
+int ssi_curve_write_edges(FILE *f, int *e, int estr, int ne)
+
+{
+  int i ;
+
+  for ( i = 0 ; i < ne ; i ++ ) {
+    fprintf(f, "%d %d\n", e[i*estr+0], e[i*estr+1]) ;
+  }
+  
+  return 0 ;
+}
+
+int ssi_bvh_point_eval(ssi_bvh_t *bvh, double u, double v,
+		       double *x, double *xu, double *xv)
+
+/*
+ *  0 <= (u,v) <= 1
+ */
+  
+{
+  ssi_surface_func_t sfunc = bvh->sfunc ;
+  double um, vm, du, dv ;
+  ssi_mapping_func_t umfunc, vmfunc ;
+
+  umfunc = ssi_bvh_mapping_u(bvh) ;
+  vmfunc = ssi_bvh_mapping_v(bvh) ;
+
+  um = umfunc(u, &du, ssi_bvh_mapping_data_u(bvh)) ;
+  vm = vmfunc(v, &dv, ssi_bvh_mapping_data_v(bvh)) ;
+
+  sfunc(um, vm, x, xu, xv, ssi_bvh_surface_data(bvh)) ;
+
+  if ( xu == NULL ) return 0 ;
+
+  xu[0] *= du ; xu[1] *= du ; xu[2] *= du ; 
+
+  /* if ( xv == NULL ) return 0 ; */
+
+  xv[0] *= dv ; xv[1] *= dv ; xv[2] *= dv ; 
+  
+  return 0 ;
+}
+
+int ssi_surface_fff(ssi_bvh_t *bvh, double u, double v,
+		    double *E, double *F, double *G)
+
+{
+  double x[3], xu[3], xv[3] ;
+
+  ssi_bvh_point_eval(bvh, u, v, x, xu, xv) ;
+
+  *E = ssi_vector_scalar(xu, xu) ;
+  *F = ssi_vector_scalar(xu, xv) ;
+  *G = ssi_vector_scalar(xv, xv) ;
+  
+  return 0 ;
+}
+
+static int distance_func(ssi_bvh_t *bvh1, double u1, double v1,
+			 ssi_bvh_t *bvh2, double u2, double v2,
+			 int nc, 
+			 double *d, double *dds, int fix)
+
+{
+  double x1[3], x1u[3], x1v[3], x2[3], x2u[3], x2v[3], dx[3], D[4], len ;
+  int i ;
+  
+  ssi_bvh_point_eval(bvh1, u1, v1, x1, x1u, x1v) ;
+  ssi_bvh_point_eval(bvh2, u2, v2, x2, x2u, x2v) ;
+
+  ssi_vector_diff(dx,x1,x2) ;
+  *d = ssi_vector_scalar(dx,dx) ;
+  
+  D[0] =  2.0*ssi_vector_scalar(x1u,dx) ;
+  D[1] =  2.0*ssi_vector_scalar(x1v,dx) ;
+  D[2] = -2.0*ssi_vector_scalar(x2u,dx) ;
+  D[3] = -2.0*ssi_vector_scalar(x2v,dx) ;
+
+  for ( i =       0 ; i < fix ; i ++ ) dds[i  ] = D[i] ;
+  for ( i = fix + 1 ; i <   4 ; i ++ ) dds[i-1] = D[i] ;
+  dds[nc] = 0 ;
+  
+  len = sqrt(dds[0]*dds[0]+dds[1]*dds[1]+dds[2]*dds[2]+dds[3]*dds[3]) ;
+
+  for ( i = 0 ; i < nc ; i ++ ) dds[i] /= -len ;
+  dds[nc] = 1.0 ;
+  
+  return 0 ;
+}
+
+int ssi_bvh_intersection_fix(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2, double *uv,
+			     int fix, double tol)
+
+{
+  void *data[8] ;
+  int i, nc, s, ret ;
+  double xf[5], *cfft, d, g[5], rwork[512], err, ds ;
+  
+  data[0] = bvh1 ;
+  data[1] = bvh2 ;
+  data[2] = &(uv[fix]) ;
+  data[3] = &fix ;
+
+  nc = ( fix < 4 ? 3 : 4 ) ;
+  for ( i =       0 ; i < fix ; i ++ ) xf[i  ] = uv[i] ;
+  for ( i = fix + 1 ; i <   4 ; i ++ ) xf[i-1] = uv[i] ;
+
+  cfft = ssi_rks_butcher_tableau(&s) ;
+
+  distance_func(bvh1, uv[0], uv[1], bvh2, uv[2], uv[3], nc, &d, g, fix) ;
+  ds = 0.01 ;
+  /* ret = ssi_rks_step(intersection_point_func, nc, g[4], ds, cfft, s, g, */
+  /* 		     data, rwork, &err) ; */
+  
+  for ( i =       0 ; i < fix ; i ++ ) uv[i] = xf[i  ] ;
+  for ( i = fix + 1 ; i <   4 ; i ++ ) uv[i] = xf[i-1] ;
+
+  return 0 ;
+}
+
+static int compare_point_box_index(const void *a, const void *b, void *data)
+
+{
+  int nb = *((int *)data) ;
+  int idx1, idx2 ;
+  const double *c1 = a, *c2 = b ;
+
+  idx1 = ssi_coordinate_box_index(c1,nb) ;
+  idx2 = ssi_coordinate_box_index(c2,nb) ;
+  
+  if ( idx1 < idx2 ) return -1 ;
+  if ( idx1 > idx2 ) return  1 ;
+
+  return 0 ;
+}
+
+int ssi_points_sort_and_box(double *c, int cstr, int nc, int nb,
+			    int *ib, int *ni)
+
+{
+  int idx, i ;
+  
+  qsort_r(c, nc, cstr*sizeof(double), compare_point_box_index, &nb) ;
+
+  idx = ssi_coordinate_box_index(&(c[0*cstr]),nb) ;
+  ib[2*0+0] = 0 ; ib[2*0+1] = idx ;
+  
+  *ni = 1 ;
+  for ( i = 1 ; i < nc ; i ++ ) {
+    if ( ssi_coordinate_box_index(&(c[i*cstr]),nb) != idx ) {
+      idx = ssi_coordinate_box_index(&(c[i*cstr]),nb) ;
+      ib[2*(*ni)+0] = i ; ib[2*(*ni)+1] = idx ;
+      (*ni) ++ ;
+    }
+  }
+
+  ib[2*(*ni)+0] = nc ; ib[2*(*ni)+1] = -1 ;
+  
+  return 0 ;
+}
+
+static double distance4(double *x, double *y)
+
+{
+  double d ;
+
+  d =
+    (x[0] - y[0])*(x[0] - y[0]) +
+    (x[1] - y[1])*(x[1] - y[1]) +
+    (x[2] - y[2])*(x[2] - y[2]) +
+    (x[3] - y[3])*(x[3] - y[3]) ;    
+  
+  return d ;
+}
+
+static void segment_point_distance(double *x1, double *x2, double *x,
+				   double *t, double *r2)
+
+{
+  double r[4], r12[4], rt ;
+
+  r[0] = x [0] - x1[0] ;
+  r[1] = x [1] - x1[1] ; 
+  r[2] = x [2] - x1[2] ;
+  r[3] = x [3] - x1[3] ;
+
+  r12[0] = x2[0] - x1[0] ;
+  r12[1] = x2[1] - x1[1] ; 
+  r12[2] = x2[2] - x1[2] ;
+  r12[3] = x2[3] - x1[3] ;
+
+  /* *t = (r[0]*r12[0] + r[1]*r12[1])/(r12[0]*r12[0] + r12[1]*r12[1]) ; */
+  rt = r12[0]*r12[0] + r12[1]*r12[1] + r12[2]*r12[2] + r12[3]*r12[3] ;
+  *t = (r[0]*r12[0] + r[1]*r12[1] +r[2]*r12[2] + r[3]*r12[3])/rt ;
+
+  if ( (*t >= 0) && (*t <= 1.0) ) {
+    r[0] = x1[0] + (*t)*r12[0] ; 
+    r[1] = x1[1] + (*t)*r12[1] ;
+    /* *r2 = */
+    /*   (x[0] - r[0])*(x[0] - r[0]) + (x[1] - r[1])*(x[1] - r[1]) ; */
+    r[2] = x1[2] + (*t)*r12[2] ;
+    r[3] = x1[3] + (*t)*r12[3] ;
+    *r2 =
+      (x[0] - r[0])*(x[0] - r[0]) + (x[1] - r[1])*(x[1] - r[1]) +
+      (x[2] - r[2])*(x[2] - r[2]) + (x[3] - r[3])*(x[3] - r[3]) ;
+    return ;
+  }
+
+  /*find which endpoint is nearest*/
+  /* r12[0] = (x[0] - x1[0])*(x[0] - x1[0]) + (x[1] - x1[1])*(x[1] - x1[1]) ; */
+  /* r12[1] = (x[0] - x2[0])*(x[0] - x2[0]) + (x[1] - x2[1])*(x[1] - x2[1]) ; */
+
+  r12[0] = distance4(x, x1) ;
+  r12[1] = distance4(x, x2) ;
+  
+  if ( r12[0] < r12[1] ) {
+    *t = 0.0 ; *r2 = r12[0] ;
+    return ;
+  }
+  
+  *t = 1.0 ; *r2 = r12[1] ;
+
+  return ;
+}
+
+int ssi_curve_nearest_segment(double *c, int cstr,
+			      int *seg, int sstr, int nseg,
+			      double *x,
+			      int *smin, double *tmin, double *r2min)
+
+{
+  int i, p1, p2 ;
+  double r2, t ;
+  
+  *r2min = DBL_MAX ;
+
+  for ( i = 0 ; i < nseg ; i ++ ) {
+    p1 = seg[sstr*i+0] ; p2 = seg[sstr*i+1] ;
+    segment_point_distance(&(c[p1*cstr]), &(c[p2*cstr]), x, &t, &r2) ;
+    if ( r2 < *r2min ) {
+      *smin = i ; *tmin = t ; *r2min = r2 ;
+    }
+  }
   
   return 0 ;
 }

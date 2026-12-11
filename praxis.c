@@ -2097,10 +2097,17 @@ double praxis ( double t0, double h0, int n, int prin, double x[],
     Input/output, double X[N], is an array containing on entry a
     guess of the point of minimum, on return the estimated point of minimum.
 
+    [Modified from]
     Input, double F ( double X[], int N ), is the name of the function to be
     minimized.
+    [to]
+    Input (MJC), double F ( double X[], int N, void *data ), is the
+    name of the function to be minimized.
+    [ends]
 
-    Input (MJC), work workspace of size at least 6*n + n*n
+    Input (MJC), void *data is pointer to data to be passed to F.
+
+    Input (MJC), work workspace of size at least 6*n + n*n.
 
     Output, double PRAXIS, the function value at the minimizer.
 

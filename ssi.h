@@ -53,10 +53,15 @@
     (_x)[2] = (_o)[1] + (_t)*(_r[2]) ;		\
   } while (0)
 
+#define ssi_coordinate_box(_u,_nb)      ((int)floor((_u)*(_nb)))
+#define ssi_coordinate_box_index(_uv,_nb)	\
+  (ssi_coordinate_box((_uv)[0],(_nb))*((_nb)+1) +	\
+   ssi_coordinate_box((_uv)[1],(_nb)))
+
 typedef int (* ssi_surface_func_t)(double u, double v, double *x,
 				   double *xu, double *xv, void *data) ;
 
-typedef double (* ssi_mapping_func_t)(double u, void *data) ;
+typedef double (* ssi_mapping_func_t)(double u, double *du, void *data) ;
 
 typedef struct _ssi_bvh_t ssi_bvh_t ;
 
@@ -68,21 +73,21 @@ struct _ssi_bvh_t {
   void *sdata, *umdata, *vmdata ;
 } ;
 
-#define ssi_bvh_umin(_b)      ((_b)->uvlim[0])
-#define ssi_bvh_umax(_b)      ((_b)->uvlim[1])
-#define ssi_bvh_vmin(_b)      ((_b)->uvlim[2])
-#define ssi_bvh_vmax(_b)      ((_b)->uvlim[3])
-#define ssi_bvh_depth(_b)     ((_b)->depth)
-#define ssi_bvh_function(_b)  ((_b)->sfunc)
-#define ssi_bvh_data(_b)      ((_b)->sdata)
-#define ssi_bvh_mapping_u(_b) ((_b)->umfunc)
-#define ssi_bvh_mapping_v(_b) ((_b)->vmfunc)
+#define ssi_bvh_umin(_b)         ((_b)->uvlim[0])
+#define ssi_bvh_umax(_b)         ((_b)->uvlim[1])
+#define ssi_bvh_vmin(_b)         ((_b)->uvlim[2])
+#define ssi_bvh_vmax(_b)         ((_b)->uvlim[3])
+#define ssi_bvh_depth(_b)        ((_b)->depth)
+#define ssi_bvh_function(_b)     ((_b)->sfunc)
+#define ssi_bvh_surface_data(_b) ((_b)->sdata)
+#define ssi_bvh_mapping_u(_b)    ((_b)->umfunc)
+#define ssi_bvh_mapping_v(_b)    ((_b)->vmfunc)
 #define ssi_bvh_mapping_data_u(_b) ((_b)->umdata)
 #define ssi_bvh_mapping_data_v(_b) ((_b)->vmdata)
 
-double ssi_mapping_linear(double u, void *data) ;
-double ssi_mapping_cosine(double u, void *data) ;
-double ssi_mapping_split_cosine(double u, void *data) ;
+double ssi_mapping_linear(double u, double *du, void *data) ;
+double ssi_mapping_cosine(double u, double *du, void *data) ;
+double ssi_mapping_split_cosine(double u, double *du, void *data) ;
 
 ssi_bvh_t *ssi_bvh_new(int depth) ;
 double ssi_bvh_u_global(ssi_bvh_t *bvh, double ul) ;
@@ -92,6 +97,10 @@ int ssi_bvh_make_bboxes(ssi_bvh_t *bvh, int level, double del) ;
 int ssi_bvh_patch_bbox(double *x1, double *x2, double *x3, double *x4,
 		       double del, double *b1, double *b2) ;
 int ssi_bvh_write_grid(FILE *f, ssi_bvh_t *bvh) ;
+int ssi_bvh_point_eval(ssi_bvh_t *bvh, double u, double v,
+		       double *x, double *xu, double *xv) ;
+int ssi_surface_fff(ssi_bvh_t *bvh, double u, double v,
+		    double *E, double *F, double *G) ;
 int ssi_surface_write_grid(FILE *f, 
 			   ssi_surface_func_t sfunc2, void *data,
 			   double umin, double umax,
@@ -109,19 +118,35 @@ int ssi_bvh_ray_intersection_slow(ssi_bvh_t *bvh,
 				  double *orig, double *r,
 				  double rtmin, double rtmax,
 				  double *uv, int uvstr, int *ni) ;
-int ssi_surface_surface_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
-				     double *c, int cstr, int *nc,
-				     int ncmax, double tol, double *work) ;
+int ssi_surface_surface_intersection_points(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
+					    double *c, int cstr, int *nc,
+					    int ncmax,
+					    double tol, int tangent,
+					    double *work) ;
 int ssi_curve_sort_points(double *c, int cstr, int nc, int *dup, int *nd) ;
 int ssi_intersection_curve_order(double *uv, int uvstr, int n,
 				 int *brks, int *nb, int nbmax) ;
-int ssi_curve_join_points(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
-			  double *c, int cstr, int *nc, int *dup, int nd,
-			  int *p, int *brks, int *nb,
-			  ssi_crawl_workspace_t *ws) ;
+int ssi_points_sort_and_box(double *c, int cstr, int nc, int nb,
+			    int *ib, int *ni) ;
+int ssi_curve_nearest_segment(double *c, int cstr,
+			      int *seg, int sstr, int nseg,
+			      double *x, int *smin, double *tmin,
+			      double *r2min) ;
+/* int ssi_curve_join_points(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2, */
+/* 			  double *c, int cstr, int *nc, int *dup, int nd, */
+/* 			  int *p, int *brks, int *nb, */
+/* 			  ssi_crawl_workspace_t *ws) ; */
+int ssi_curve_edge_check(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
+			 double *uv1, double *uv2,
+			 double tol, double *uv, double *work) ;
+/* int ssi_curve_correct_edges(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2, */
+/* 			    double *c, int cstr, int *nc, int ncmax, */
+/* 			    ssi_crawl_workspace_t *ws,  */
+/* 			    double tol, double *work) ; */
+int ssi_curve_write_edges(FILE *f, int *e, int estr, int ne) ;
 
-int ssi_delaunay_triangle(double *pts, int npts, int *e, int *ne) ;
-int ssi_delaunay(double *c, int cstr, int nc, int *e, int *ne, double *dwork) ;
-int ssi_point_is_boundary(double *v) ;
+/* int ssi_delaunay_triangle(double *pts, int npts, int *e, int *ne) ; */
+/* int ssi_delaunay(double *c, int cstr, int nc, int *e, int *ne, double *dwork) ; */
+/* int ssi_point_is_boundary(double *v) ; */
 
 #endif /*__SSI_H_INCLUDED__*/
