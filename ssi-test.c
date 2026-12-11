@@ -195,20 +195,6 @@ static void parse_surface(char *arg, void **func, double *c)
   return ;
 }
 
-static double distance4(double *x, double *y)
-
-{
-  double d ;
-
-  d =
-    (x[0] - y[0])*(x[0] - y[0]) +
-    (x[1] - y[1])*(x[1] - y[1]) +
-    (x[2] - y[2])*(x[2] - y[2]) +
-    (x[3] - y[3])*(x[3] - y[3]) ;    
-  
-  return d ;
-}
-
 static void list_surfaces(void)
 
 {
@@ -226,36 +212,36 @@ static void list_surfaces(void)
   return ;
 }
 
-static int derivative_test(ssi_bvh_t *bvh, double u, double v)
+/* static int derivative_test(ssi_bvh_t *bvh, double u, double v) */
 
-{
-  double x[3], xu[3], xv[3], ee, x1[3], x2[3], um, vm ;
+/* { */
+/*   double x[3], xu[3], xv[3], ee, x1[3], x2[3], um, vm ; */
 
-  ee = 1e-6 ;
-  um = ssi_bvh_u_global(bvh, u) ;
-  vm = ssi_bvh_v_global(bvh, v) ;
+/*   ee = 1e-6 ; */
+/*   um = ssi_bvh_u_global(bvh, u) ; */
+/*   vm = ssi_bvh_v_global(bvh, v) ; */
 
-  ssi_bvh_function(bvh)(um, vm, x, xu, xv, ssi_bvh_surface_data(bvh)) ;
+/*   ssi_bvh_function(bvh)(um, vm, x, xu, xv, ssi_bvh_surface_data(bvh)) ; */
 
-  fprintf(stderr, " x: %lg %lg %lg\n", x [0], x [1], x [2]) ;
-  fprintf(stderr, "xu: %lg %lg %lg\n", xu[0], xu[1], xu[2]) ;
-  fprintf(stderr, "xv: %lg %lg %lg\n", xv[0], xv[1], xv[2]) ;
+/*   fprintf(stderr, " x: %lg %lg %lg\n", x [0], x [1], x [2]) ; */
+/*   fprintf(stderr, "xu: %lg %lg %lg\n", xu[0], xu[1], xu[2]) ; */
+/*   fprintf(stderr, "xv: %lg %lg %lg\n", xv[0], xv[1], xv[2]) ; */
   
-  ssi_bvh_function(bvh)(um+0.5*ee, vm, x1, NULL, NULL,
-			ssi_bvh_surface_data(bvh)) ;
-  ssi_bvh_function(bvh)(um-0.5*ee, vm, x2, NULL, NULL,
-			ssi_bvh_surface_data(bvh)) ;
-  fprintf(stderr, "xu: %lg %lg %lg\n",
-	  (x1[0] - x2[0])/ee, (x1[1] - x2[1])/ee, (x1[2] - x2[2])/ee) ;
-  ssi_bvh_function(bvh)(um, vm+0.5*ee, x1, NULL, NULL,
-			ssi_bvh_surface_data(bvh)) ;
-  ssi_bvh_function(bvh)(um, vm-0.5*ee, x2, NULL, NULL,
-			ssi_bvh_surface_data(bvh)) ;
-  fprintf(stderr, "xv: %lg %lg %lg\n",
-	  (x1[0] - x2[0])/ee, (x1[1] - x2[1])/ee, (x1[2] - x2[2])/ee) ;
+/*   ssi_bvh_function(bvh)(um+0.5*ee, vm, x1, NULL, NULL, */
+/* 			ssi_bvh_surface_data(bvh)) ; */
+/*   ssi_bvh_function(bvh)(um-0.5*ee, vm, x2, NULL, NULL, */
+/* 			ssi_bvh_surface_data(bvh)) ; */
+/*   fprintf(stderr, "xu: %lg %lg %lg\n", */
+/* 	  (x1[0] - x2[0])/ee, (x1[1] - x2[1])/ee, (x1[2] - x2[2])/ee) ; */
+/*   ssi_bvh_function(bvh)(um, vm+0.5*ee, x1, NULL, NULL, */
+/* 			ssi_bvh_surface_data(bvh)) ; */
+/*   ssi_bvh_function(bvh)(um, vm-0.5*ee, x2, NULL, NULL, */
+/* 			ssi_bvh_surface_data(bvh)) ; */
+/*   fprintf(stderr, "xv: %lg %lg %lg\n", */
+/* 	  (x1[0] - x2[0])/ee, (x1[1] - x2[1])/ee, (x1[2] - x2[2])/ee) ; */
   
-  return 0 ;
-}
+/*   return 0 ; */
+/* } */
 
 static int point_search(double *c, int cstr, int nc, int i, int idx)
 
@@ -441,26 +427,6 @@ int ssi_surface_surface_intersection_segments(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
   return 0 ;
 }
 
-static void points_in_box(double *c, int cstr, int nc, int nb, int i, int j,
-			  int *box, int *nbox)
-
-{
-  int k ;
-  double nu, nv ;
-  
-  *nbox = 0 ;
-
-  for ( k = 0 ; k < nc ; k ++ ) {
-    nu = c[k*cstr+0]*nb ; nv = c[k*cstr+1]*nb ;
-    if ( (nu >= i) && (nu <= i+1) && (nv >= j) && (nv <= j+1) ) {
-      box[(*nbox)] = k ; (*nbox) ++ ;
-    }
-  }
-
-  if ( (*nbox) > 2 ) fprintf(stderr, "*\n") ;
-  
-  return ;
-}
 
 static void segment_free_ends(int np, int *s, int sstr, int ns,
 			      int *free, int *nf)
@@ -500,21 +466,17 @@ int main(int argc, char **argv)
 
 {
   ssi_bvh_t *bvh1, *bvh2 ;
-  int depth1, depth2, i, j, k, l, cstr, nc, ncmax, nd, p[8192], na ;
-  int dup[64], brks[64], nb, j0min, j1min, k0min, k1min ;
-  int seg[8192], nseg, sstr, boxes[1024], nbox, free[128], nfree ;
-  int jumps[128], njumps ;
-  double del, u1, v1, u2, v2, c1[8], c2[8], *p0, *p1, *q0, *q1, uv[4] ;
+  int depth1, depth2, i, cstr, nc, ncmax, nd, na,  nb ;
+  int seg[8192], nseg, nsegmax, sstr, free[128], nfree ;
+  double del, u1, v1, u2, v2, c1[8], c2[8] ;
   double *c, x1[3], x2[3], xu[3], xv[3], work[8192], tol, *pm ;
-  double d0min, d1min, d0, d1 ;
-  double len, n1[3], n2[3], crv[3] ;
-  void *sfunc1, *sfunc2, *qdata[8] ;
+  void *sfunc1, *sfunc2 ;
   FILE *output ;
   char ch, *sname ;
   
   depth1 = depth2 = 6 ; del = 1e-6 ; tol = 1e-12 ;
 
-  ncmax = 8192 ; cstr = 7 ; sstr = 3 ;
+  ncmax = 8192 ; cstr = 7 ; sstr = 3 ; nsegmax = 8192/sstr ;
   progname = argv[0] ;
 
   /*defaults for basic testing*/
@@ -555,12 +517,14 @@ int main(int argc, char **argv)
   ssi_bvh_fill_grid(bvh1, sfunc1, c1) ;
   ssi_bvh_fill_grid(bvh2, sfunc2, c2) ;
   
-  parse_func(ssi_bvh_function(bvh1), &sname, &na) ; pm = ssi_bvh_surface_data(bvh1) ;
+  parse_func(ssi_bvh_function(bvh1), &sname, &na) ;
+  pm = ssi_bvh_surface_data(bvh1) ;
   fprintf(stderr, "surface 1: %s(", sname) ;
   for ( i = 0 ; i < na-1 ; i ++ ) fprintf(stderr, "%lg,", pm[i]) ;
   fprintf(stderr, "%lg)\n", pm[na-1]) ;
   fprintf(stderr, "    depth: %d\n", ssi_bvh_depth(bvh1)) ;
-  parse_func(ssi_bvh_function(bvh2), &sname, &na) ; pm = ssi_bvh_surface_data(bvh2) ;
+  parse_func(ssi_bvh_function(bvh2), &sname, &na) ;
+  pm = ssi_bvh_surface_data(bvh2) ;
   fprintf(stderr, "surface 2: %s(", sname) ;
   for ( i = 0 ; i < na-1 ; i ++ ) fprintf(stderr, "%lg,", pm[i]) ;
   fprintf(stderr, "%lg)\n", pm[na-1]) ;
@@ -596,29 +560,16 @@ int main(int argc, char **argv)
 
   nc = 0 ; nd = 0 ; 
   ssi_surface_surface_intersection_points(bvh1, bvh2, c, cstr, &nc, ncmax,
-					  tol, 0, work) ;
+					  tol, work) ;
   nd = nc ;
   fprintf(stderr, "%d points\n", nc) ;
   ssi_surface_surface_intersection_points(bvh2, bvh1, c, cstr, &nc, ncmax,
-					  tol, 0, work) ;
+					  tol, work) ;
   fprintf(stderr, "%d points\n", nc) ;
   nb = 1 << bvh1->depth ;
 
   nseg = 0 ;
-  for ( i = 0 ; i < nb ; i ++ ) {
-    for ( j = 0 ; j < nb ; j ++ ) {
-      points_in_box(c, cstr, nd, nb, i, j, boxes, &nbox) ;
-      for ( k = 0 ; k < nbox ; k ++ ) {
-	for ( l = k + 1 ; l < nbox ; l ++ ) {
-	  /*ignore spuriously long segments*/
-	  if ( distance4(&(c[boxes[k]*cstr]), &(c[boxes[l]*cstr])) < 0.5 ) {
-	    seg[sstr*nseg+0] = boxes[k] ; seg[sstr*nseg+1] = boxes[l] ; nseg ++ ;
-	  }
-	}
-      }
-    }
-  }
-
+  ssi_points_segments(c, cstr, nd, nb, M_SQRT2/nb, seg, sstr, nsegmax, &nseg) ;
   fprintf(stderr, "%d segments\n", nseg) ;
 
   for ( i = nd ; i < nc ; i ++ ) {
@@ -626,25 +577,8 @@ int main(int argc, char **argv)
   }
 
   for ( i = nd ; i < nc ; i ++ ) {
-    int smin ;
-    double tmin, r2min ;
-    
-    ssi_curve_nearest_segment(c, cstr, seg, sstr, nseg, &(c[i*cstr]), &smin,
-			      &tmin, &r2min) ;
-    if ( (tmin > 0.0) && (tmin < 1.0) ) {
-      /*insert point and split segment*/
-      seg[sstr*nseg+1] = seg[sstr*smin+1] ;
-      seg[sstr*smin+1] = seg[sstr*nseg+0] = i ;
-      nseg ++ ;
-    } else {
-      /* fprintf(stderr, "Hello %d\n", i) ; */
-      if ( tmin == 0 ) {
-	seg[sstr*nseg+0] = i ; seg[sstr*nseg+1] = seg[sstr*smin+0] ;
-      } else {
-	seg[sstr*nseg+0] = i ; seg[sstr*nseg+1] = seg[sstr*smin+1] ;
-      }
-      nseg ++ ;
-    }
+    ssi_segments_add_point(c, cstr, seg, sstr, nsegmax, &nseg,
+			   &(c[i*cstr]), i) ;
   }
   
   segment_free_ends(nc, seg, sstr, nseg, free, &nfree) ;
@@ -663,28 +597,15 @@ int main(int argc, char **argv)
     u2 = ssi_bvh_u_global(bvh2,c[i*cstr+2]) ;
     v2 = ssi_bvh_v_global(bvh2,c[i*cstr+3]) ;
     ssi_bvh_function(bvh2)(u2, v2, x2, xu, xv, ssi_bvh_surface_data(bvh2)) ;
-    ssi_vector_cross(n2, xu, xv) ;
-    u1 = c[i*cstr+0] ;
-    v1 = c[i*cstr+1] ;
-    u2 = c[i*cstr+2] ;
-    v2 = c[i*cstr+3] ;
-    fprintf(output, "%1.16e %1.16e %1.16e %1.16e %1.16e %1.16e "
-	    "%1.16e %1.16e %1.16e %1.16e\n",
-	    x1[0], x1[1], x1[2],
-	    u1, v1, u2, v2,
-	    c[i*cstr+4], c[i*cstr+5], c[i*cstr+6]) ;
-	    /* n1[0], n1[1], n1[2], */
-	    /* n2[0], n2[1], n2[2]) ; */
+    u1 = c[i*cstr+0] ; v1 = c[i*cstr+1] ; u2 = c[i*cstr+2] ; v2 = c[i*cstr+3] ;
+    fprintf(output, "%1.16e %1.16e %1.16e %1.16e %1.16e %1.16e %1.16e\n",
+	    x1[0], x1[1], x1[2], u1, v1, u2, v2) ;
   }
   
   fclose(output) ;
 
   output = fopen("segments.dat", "w") ;
-  for ( i = 0 ; i < nseg ; i ++ ) {
-    if ( seg[sstr*i+0] != -1 )
-      fprintf(output, "%d %d\n", seg[sstr*i+0], seg[sstr*i+1]) ;
-  }
-
+  ssi_curve_write_edges(output, seg, sstr, nseg) ;
   fclose(output) ;
   
   return 0 ;

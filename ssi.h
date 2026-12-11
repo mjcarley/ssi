@@ -120,33 +120,22 @@ int ssi_bvh_ray_intersection_slow(ssi_bvh_t *bvh,
 				  double *uv, int uvstr, int *ni) ;
 int ssi_surface_surface_intersection_points(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
 					    double *c, int cstr, int *nc,
-					    int ncmax,
-					    double tol, int tangent,
+					    int ncmax, double tol,
 					    double *work) ;
-int ssi_curve_sort_points(double *c, int cstr, int nc, int *dup, int *nd) ;
 int ssi_intersection_curve_order(double *uv, int uvstr, int n,
 				 int *brks, int *nb, int nbmax) ;
-int ssi_points_sort_and_box(double *c, int cstr, int nc, int nb,
-			    int *ib, int *ni) ;
 int ssi_curve_nearest_segment(double *c, int cstr,
 			      int *seg, int sstr, int nseg,
 			      double *x, int *smin, double *tmin,
 			      double *r2min) ;
-/* int ssi_curve_join_points(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2, */
-/* 			  double *c, int cstr, int *nc, int *dup, int nd, */
-/* 			  int *p, int *brks, int *nb, */
-/* 			  ssi_crawl_workspace_t *ws) ; */
+int ssi_points_segments(double *p, int pstr, int np, int nb, double l2max, 
+			int *seg, int sstr, int nsegmax, int *nseg) ;
+int ssi_segments_add_point(double *p, int pstr,
+			   int *seg, int sstr, int nsegmax, int *nseg,
+			   double *x, int ix) ;
 int ssi_curve_edge_check(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
 			 double *uv1, double *uv2,
 			 double tol, double *uv, double *work) ;
-/* int ssi_curve_correct_edges(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2, */
-/* 			    double *c, int cstr, int *nc, int ncmax, */
-/* 			    ssi_crawl_workspace_t *ws,  */
-/* 			    double tol, double *work) ; */
 int ssi_curve_write_edges(FILE *f, int *e, int estr, int ne) ;
-
-/* int ssi_delaunay_triangle(double *pts, int npts, int *e, int *ne) ; */
-/* int ssi_delaunay(double *c, int cstr, int nc, int *e, int *ne, double *dwork) ; */
-/* int ssi_point_is_boundary(double *v) ; */
 
 #endif /*__SSI_H_INCLUDED__*/
