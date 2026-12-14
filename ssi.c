@@ -17,10 +17,6 @@ int ssi_rks_step(ssi_rks_func_t func, int n, double t, double h,
 		 double *work, double *err) ;
 double *ssi_rks_butcher_tableau(int *s) ;
 
-void qsort_r(void *base, size_t nmemb, size_t size,
-	     int (*compar)(const void *, const void *, void *),
-	     void *arg);
-
 /**
  * @ingroup functions
  *
@@ -56,9 +52,6 @@ double ssi_mapping_linear(double u, double *du, void *data)
 {
   double *ulim = data ;
   double um ;
-
-  /* fprintf(stderr, "untested code\n") ; */
-  /* exit(1) ; */
   
   um = ulim[0] + u*(ulim[1] - ulim[0]) ;
 
@@ -161,10 +154,8 @@ ssi_bvh_t *ssi_bvh_new(int depth)
   ssi_bvh_umin(b) = 0 ; ssi_bvh_umax(b) = 1 ;
   ssi_bvh_vmin(b) = 0 ; ssi_bvh_vmax(b) = 1 ;
 
-  b->depth = depth ;
+  ssi_bvh_depth(b) = depth ;
 
-  /* ssi_bvh_mapping_u(b) = SSI_MAPPING_LINEAR ; */
-  /* ssi_bvh_mapping_v(b) = SSI_MAPPING_LINEAR ; */
   ssi_bvh_mapping_u(b) = ssi_mapping_linear ;
   ssi_bvh_mapping_data_u(b) = &(ssi_bvh_umin(b)) ;
   ssi_bvh_mapping_v(b) = ssi_mapping_linear ;
@@ -196,7 +187,7 @@ int ssi_bvh_fill_grid(ssi_bvh_t *bvh, ssi_surface_func_t sfunc, void *data)
   vmfunc = ssi_bvh_mapping_v(bvh) ;
   vmdata = ssi_bvh_mapping_data_v(bvh) ;
   
-  n = 1 << bvh->depth ;
+  n = 1 << ssi_bvh_depth(bvh) ;
   for ( i = 0 ; i <= n ; i ++ ) {
     u = umfunc((double)i/n, NULL, umdata) ;
     for ( j = 0 ; j <= n ; j ++ ) {
@@ -206,8 +197,9 @@ int ssi_bvh_fill_grid(ssi_bvh_t *bvh, ssi_surface_func_t sfunc, void *data)
       }
     }
   }
-
-  bvh->sfunc = sfunc ; bvh->sdata = data ;
+  
+  ssi_bvh_function(bvh) = sfunc ;
+  ssi_bvh_surface_data(bvh) = data ;
   
   return 0 ;
 }
@@ -228,7 +220,7 @@ int ssi_bvh_write_grid(FILE *f, ssi_bvh_t *bvh)
   int i, j, n ;
   double u, v, *x ;
 
-  n = 1 << bvh->depth ;
+  n = 1 << ssi_bvh_depth(bvh) ;
   for ( i = 0 ; i <= n ; i ++ ) {
     u = ssi_bvh_u_global(bvh, (double)i/n) ;
     for ( j = 0 ; j <= n ; j ++ ) {
@@ -336,7 +328,7 @@ int ssi_bvh_make_bboxes(ssi_bvh_t *bvh, int level, double del)
 
   off = bvh->off[level] ;
   n = 1 << level ;
-  if ( level == bvh->depth ) {
+  if ( level == ssi_bvh_depth(bvh) ) {
     /*at full tree depth, we have to box the surface patches*/
     for ( i = 0 ; i < n ; i ++ ) {
       for ( j = 0 ; j < n ; j ++ ) {
@@ -449,13 +441,6 @@ int ssi_bbox_ray_slab_test(double *p0, double *p1,
 			   double rtmin, double rtmax)
 
 {
-  /*
-   * from Peter Shirley, Ingo Wald & Adam Marrs, Ray Axis-Aligned
-   * Bounding Box Intersection, 2021
-   * 
-   * https://doi.org/10.1007/978-1-4842-7185-8_2
-   * 
-   */
   double tlower[3], tupper[3], tmins[4], tmaxes[4], tboxmin, tboxmax ;
 
   tlower[0] = (p0[0] - orig[0])*invr[0] ;
@@ -486,7 +471,7 @@ static int intersection_check(ssi_bvh_t *bvh, int level, int nb,
 {
   int idx = i*nb + j ;
   int off = bvh->off[level] ;
-  double *p00, *p10, *p11, *p01, *uv ;
+  double *p00, *p10, *p11, *p01, *uv, x[3] ;
   
   if ( ssi_bbox_ray_slab_test(&(bvh->xb[6*(off+idx)+0]),
 			      &(bvh->xb[6*(off+idx)+3]),
@@ -495,7 +480,7 @@ static int intersection_check(ssi_bvh_t *bvh, int level, int nb,
   }
 
   /*slab hit, check for panel hit or child nodes*/
-  if ( level == bvh->depth ) {
+  if ( level == ssi_bvh_depth(bvh) ) {
     /*check panel on leaf node*/
     p00 = &(bvh->x[3*((i+0)*(nb+1) + j + 0)]) ;
     p10 = &(bvh->x[3*((i+1)*(nb+1) + j + 0)]) ;
@@ -506,7 +491,6 @@ static int intersection_check(ssi_bvh_t *bvh, int level, int nb,
       if ( uv[2] >= rtmin && uv[2] <= rtmax ) {
 	hits[(*nhits)] = idx ;
 	(*nhits) ++ ;
-	double x[3] ;
 	bilinear_patch_srf_eval(p00, p10, p11, p01, uv[0], uv[1], x) ;
       }
     }
@@ -558,7 +542,7 @@ int ssi_bvh_ray_intersection(ssi_bvh_t *bvh,
   intersection_check(bvh, 0, 1, 0, 0, orig, r, invr, rtmin, rtmax,
 		     hits, uv, uvstr, &ni) ;
 
-  nb = 1 << bvh->depth ; d = 1.0/nb ;
+  nb = 1 << ssi_bvh_depth(bvh) ; d = 1.0/nb ;
   /*convert local coordinates to global*/
   for ( i = 0 ; i < ni ; i ++ ) {
     i0 = hits[i]/nb ; j0 = hits[i] % nb ;
@@ -582,7 +566,7 @@ int ssi_bvh_ray_intersection_slow(ssi_bvh_t *bvh,
   int nb, i, j ;
   double *p00, *p10, *p11, *p01 ;
 
-  nb = 1 << bvh->depth ;
+  nb = 1 << ssi_bvh_depth(bvh) ;
 
   for ( i = 0 ; i < nb ; i ++ ) {
     for ( j = 0 ; j < nb ; j ++ ) {
@@ -628,8 +612,27 @@ static double refine_func(double *x, int n, void *d)
 }
 
 static int refine_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
-			       double *uvst, double tol, int n,
-			       int fix, double *work)
+			       int n, double tol, int fix,
+			       double *uvst, double *work)
+
+/*
+ * refine estimated intersection of a grid line on bvh1 with bvh2
+ *
+ * input:
+ *
+ * bvh1, bvh2: hierarchical bounding trees with initialised bilinear
+ *             patches;
+ *          n: number of grid points per edge on bvh1;
+ *        tol: praxis solver tolerance for refinement;
+ *        fix: coordinate to hold fixed in refining intersection, if fix > 3
+ *             all coordinates are free;      
+ * output:
+ *
+ *       uvst: on exit contains intersection point if found to
+ *             tolerance tol;
+ *
+ * return 1 if intersection found to tolerance, 0 otherwise
+ */
 
 {
   double h0, x[3], r ;
@@ -649,99 +652,103 @@ static int refine_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
   
   r = praxis(tol, h0, nc, 0, x, refine_func, data, work) ;
 
+  /*failed to converge*/
+  if ( r > tol ) return 0 ;
+
   for ( i =       0 ; i < fix ; i ++ ) uvst[i] = x[i  ] ;
   for ( i = fix + 1 ; i <   4 ; i ++ ) uvst[i] = x[i-1] ;
 
-  if ( r > tol ) return 1 ;
-
-  if ( uvst[0] < 0 || uvst[0] > 1 ) return 1 ;
-  if ( uvst[1] < 0 || uvst[1] > 1 ) return 1 ;
-  if ( uvst[2] < 0 || uvst[2] > 1 ) return 1 ;
-  if ( uvst[3] < 0 || uvst[3] > 1 ) return 1 ;
+  /*solution out of range*/
+  if ( uvst[0] < 0 || uvst[0] > 1 ) return 0 ;
+  if ( uvst[1] < 0 || uvst[1] > 1 ) return 0 ;
+  if ( uvst[2] < 0 || uvst[2] > 1 ) return 0 ;
+  if ( uvst[3] < 0 || uvst[3] > 1 ) return 0 ;
   
-  return 0 ;
+  return 1 ;
 }
 
 static int ray_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
 			    int n,
 			    int i0, int j0, int i1, int j1,
-			    int fix, double *uvst)
+			    double *uvst)
 
 /*
- * find intersection of a grid line on bvh2 with a surface patch on bvh1
+ * find intersection of a grid line on bvh1 with a surface patch on bvh2
+ *
+ * input:
+ *
+ * bvh1, bvh2: hierarchical bounding trees with initialised bilinear
+ *             patches;
+ *          n: number of grid points per edge on bvh1;
+ *    (i0,j0): index of grid point at start of intersecting ray;
+ *    (i1,j1): index of grid point at end of intersecting ray;
+ *
+ * output:
+ *
+ *       uvst: on exit contains estimated intersection point
+ *             (u1,v1,u2,v2); (u1,v1) will lie on a grid line of bvh1,
+ *             i.e. u1 or v1 will be equal to an integer multiple of 1/n;
+ *
+ * return 1 if intersection found, 0 otherwise
  */
   
 {
-  double *x0, *x1, r[3], uv[32] ;
-  
-  x0 = &(bvh2->x[(i0*(n+1)+j0)*3]) ;
-  x1 = &(bvh2->x[(i1*(n+1)+j1)*3]) ;
+  double *x0, *x1, r[3], uv[6] ;
+
+  x0 = &(bvh1->x[(i0*(n+1)+j0)*3]) ;
+  x1 = &(bvh1->x[(i1*(n+1)+j1)*3]) ;
   ssi_vector_diff(r,x1,x0) ;
 
-  if ( ssi_bvh_ray_intersection(bvh1, x0, r, 0, 1, uv, 3) ) {
-    uvst[0] = uv[0] ;
-    uvst[1] = uv[1] ;
+  if ( ssi_bvh_ray_intersection(bvh2, x0, r, 0, 1, uv, 3) ) {
+    uvst[2] = uv[0] ;
+    uvst[3] = uv[1] ;
 
-    uvst[2] = (double)i0/n ;
-    uvst[3] = (double)j0/n ;
-    /* if ( fix == 3 ) uvst[2] += uv[2]*(i1 - i0) ; */
-    /* if ( fix == 2 ) uvst[3] += uv[2]*(j1 - j0) ; */
-    /* uvst[3] = d*j0 + uv[2]*(j1 - j0) ; */
-    /* if ( uvst[3] <= 1.0 && uvst[3] >= 0.0 ) return 1 ; */
+    uvst[0] = (double)i0/n ;
+    uvst[1] = (double)j0/n ;
+
     return 1 ;
   }
 
   return 0 ;
 }
 
-/* static int find_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2, */
-/* 			     int n, */
-/* 			     int i0, int j0, int i1, int j1, */
-/* 			     double *uvst, double tol, int fix, */
-/* 			     double *work) */
+static int find_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
+			     int n,
+			     int i0, int j0, int i1, int j1,
+			     double tol, int fix, double *uvst,
+			     double *work)
 
-/* { */
-/*   int idx ; */
-/*   if ( ray_intersection(bvh1, bvh2, n, i0, j0, i1, j1, fix, uvst) == 0 ) { */
-/*     return 0 ; */
-/*   } */
-
-/*   if ( refine_intersection(bvh1, bvh2, uvst, tol, n, fix, work) == 0 )  { */
-/*     if ( j0 == j1 ) */
-/*       idx = j0*(n+1) + i0 ; */
-/*     else */
-/*       idx = i0*(n+1) + j0 + (n+1)*(n+1) ; */
-/*     uvst[4] = idx ; */
-/*     return 1 ; */
-/*   } */
-
-/*   return 0 ; */
-/* } */
-
-static int find_intersection_swap(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
-				  int n,
-				  int i0, int j0, int i1, int j1,
-				  double *uvst, double tol, int fix,
-				  double *work)
-
-{
-  int idx ;
+/*
+ * find the intersection of a segment on surface bvh1 with surface
+ * bvh2
+ *
+ * input:
+ *
+ * bvh1, bvh2: hierarchical bounding trees with initialised bilinear
+ *             patches;
+ *          n: number of grid points per edge on bvh1;
+ *    (i0,j0): index of grid point at start of intersecting ray;
+ *    (i1,j1): index of grid point at end of intersecting ray;
+ *
+ *        tol: praxis solver tolerance for refinement;
+ *        fix: coordinate to hold fixed in refining intersection, if fix > 3
+ *             all coordinates are free;      
+ *       work: workspace for praxis solver (6*n + n*n elements, n = 3 or 4);
+ *
+ * output:
+ *
+ *       uvst: on exit contains estimated intersection point
+ *             (u1,v1,u2,v2); (u1,v1) will lie on a grid line of bvh1,
+ *             i.e. u1 or v1 will be equal to an integer multiple of 1/n;
+ *
+ */
   
-  if ( ray_intersection(bvh1, bvh2, n, i0, j0, i1, j1, fix, uvst) == 0 ) {
+{
+  if ( ray_intersection(bvh1, bvh2, n, i0, j0, i1, j1, uvst) == 0 ) {
     return 0 ;
   }
 
-  if ( refine_intersection(bvh1, bvh2, uvst, tol, n, fix, work) == 0 )  {
-    swap_double_array(&(uvst[0]), &(uvst[2]), 2) ;
-    if ( j0 == j1 )
-      idx = j0*(n+1) + i0 ;
-    else
-      idx = i0*(n+1) + j0 + (n+1)*(n+1) ;
-    uvst[4] = idx ;
-    return 1 ;
-  }
-
-  return 0 ;
+  return refine_intersection(bvh1, bvh2, n, tol, fix, uvst, work) ;
 }
 
 
@@ -749,10 +756,13 @@ static int find_intersection_swap(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
  * Find points of intersection between two surfaces
  *
  * Points are output in \a c as list of surface parameters
- * \f$(u_{1},v_{1},u_{2},v_{2})\f$ with entry \f$i\f$ at \c c[i*cstr]. 
+ * \f$(u_{1},v_{1},u_{2},v_{2})\f$ with entry \f$i\f$ at \c
+ * c[i*cstr]. Coordinates \f$(u_{1},v_{1})\f$ lie on grid lines of
+ * surface 1, i.e. \f$u_{1}=i/n\f$ or \f$v_{1}=j/n\f$ where
+ * \f$n=2^{d}\f$ where \f$d\f$ is refinement depth of \a bvh1.
  * 
- * @param bvh1 initialised ::ss_bvh_t for first surface;
- * @param bvh2 initialised ::ss_bvh_t for second surface;
+ * @param bvh1 initialised ::ssi_bvh_t for first surface;
+ * @param bvh2 initialised ::ssi_bvh_t for second surface;
  * @param c on exit contains list of intersection points in surface 
  * parametric spaces;
  * @param cstr stride between intersection points in \a c (must be at least 
@@ -763,7 +773,7 @@ static int find_intersection_swap(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
  * distance between points as evaluated on the two surfaces);
  * @param work workspace, size at least 27 doubles.
  * 
- * @return 0 on success.
+ * @return 0 on success, 1 if *nc >= ncmax.
  */
 
 int ssi_surface_surface_intersection_points(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
@@ -779,102 +789,50 @@ int ssi_surface_surface_intersection_points(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
     exit(1) ;
   }
 
-#if 0
-  n = (1 << bvh2->depth) ;
+  n = (1 << ssi_bvh_depth(bvh1)) ;
 
   for ( i = 1 ; i < n ; i ++ ) {
     for ( j = 1 ; j < n ; j ++ ) {
       (*nc) += find_intersection(bvh1, bvh2, n, i+0, j+0, i+0, j+1,
-				 &(c[(*nc)*cstr]), tol, 2, work) ;
+				 tol, 0, &(c[(*nc)*cstr]), work) ;
+      if ( (*nc) >= ncmax ) return 1 ;
       (*nc) += find_intersection(bvh1, bvh2, n, i+0, j+0, i+1, j+0,
-				 &(c[(*nc)*cstr]), tol, 3, work) ;
+				 tol, 1, &(c[(*nc)*cstr]), work) ;
+      if ( (*nc) >= ncmax ) return 1 ;
     }
   }
 
   for ( i = 0 ; i < n ; i ++ ) {
     for ( j = 0 ; j <= n ; j += n ) {
       (*nc) += find_intersection(bvh1, bvh2, n, j+0, i+0, j+0, i+1,
-				 &(c[(*nc)*cstr]), tol, 2, work) ;
+				 tol, 0, &(c[(*nc)*cstr]), work) ;
+      if ( (*nc) >= ncmax ) return 1 ;
       (*nc) += find_intersection(bvh1, bvh2, n, i+0, j+0, i+1, j+0,
-				 &(c[(*nc)*cstr]), tol, 3, work) ;
+				 tol, 1, &(c[(*nc)*cstr]), work) ;
+      if ( (*nc) >= ncmax ) return 1 ;
     }
   }
 
   return 0 ;
-#endif
-  
-  n = (1 << bvh1->depth) ;
-
-  for ( i = 1 ; i < n ; i ++ ) {
-    for ( j = 1 ; j < n ; j ++ ) {
-      (*nc) += find_intersection_swap(bvh2, bvh1, n, i+0, j+0, i+0, j+1,
-				      &(c[(*nc)*cstr]), tol, 2, work) ;
-      (*nc) += find_intersection_swap(bvh2, bvh1, n, i+0, j+0, i+1, j+0,
-				      &(c[(*nc)*cstr]), tol, 3, work) ;
-    }
-  }
-
-  for ( i = 0 ; i < n ; i ++ ) {
-    for ( j = 0 ; j <= n ; j += n ) {
-      (*nc) += find_intersection_swap(bvh2, bvh1, n, j+0, i+0, j+0, i+1,
-				      &(c[(*nc)*cstr]), tol, 2, work) ;
-      (*nc) += find_intersection_swap(bvh2, bvh1, n, i+0, j+0, i+1, j+0,
-				      &(c[(*nc)*cstr]), tol, 3, work) ;
-      (*nc) ++ ; (*nc)-- ;
-      /* (*nc) += find_intersection_swap(bvh2, bvh1, n, j+0, i+0, j+0, i+1, */
-      /* 				      &(c[(*nc)*cstr]), tol, 3, work) ; */
-      /* (*nc) += find_intersection_swap(bvh2, bvh1, n, i+0, j+0, i+1, j+0, */
-      /* 				      &(c[(*nc)*cstr]), tol, 2, work) ; */
-    }
-  }
-
-  return 0 ;
-  
-  int nt = *nc ;
-  for ( i = 0 ; i < nt ; i ++ ) {
-    /*is point near boundary of bvh2?*/
-    if ( 1.0 - c[i*cstr+2] < 0.05 ) {
-      c[(*nc)*cstr+0] = c[i*cstr+0] ; 
-      c[(*nc)*cstr+1] = c[i*cstr+1] ; 
-      c[(*nc)*cstr+2] = 1.0 ; 
-      c[(*nc)*cstr+3] = c[i*cstr+3] ; 
-      if ( refine_intersection(bvh1, bvh2, &(c[(*nc)*cstr]), tol, n, 2, work)
-	   == 0 ) {
-	(*nc) ++ ;
-      }
-    }
-    if ( c[i*cstr+2] < 0.05 ) {
-      c[(*nc)*cstr+0] = c[i*cstr+0] ;
-      c[(*nc)*cstr+1] = c[i*cstr+1] ;
-      c[(*nc)*cstr+2] = 0.0 ;
-      c[(*nc)*cstr+3] = c[i*cstr+3] ;
-      /* c[i*cstr+2] = 0 ; */
-      if ( refine_intersection(bvh1, bvh2, &(c[i*cstr]), tol, n, 2, work)
-	   == 0 ) {
-	(*nc) ++ ;
-      }
-    }
-  }
-  
 }
 
-static void uv_midpoint(double *uv1, double *uv2, double *uv, int *fix)
+/* static void uv_midpoint(double *uv1, double *uv2, double *uv, int *fix) */
 
-{
-  int i ;
-  double dmax ;
+/* { */
+/*   int i ; */
+/*   double dmax ; */
 
-  dmax = 0 ;
-  for ( i = 0 ; i < 4 ; i ++ ) {
-    uv[i] = 0.5*(uv1[i] + uv2[i]) ;
-    if ( ABS(uv1[i] - uv2[i]) > dmax ) {
-      dmax = ABS(uv1[i] - uv2[i]) ;
-      *fix = i ;
-    }
-  }
+/*   dmax = 0 ; */
+/*   for ( i = 0 ; i < 4 ; i ++ ) { */
+/*     uv[i] = 0.5*(uv1[i] + uv2[i]) ; */
+/*     if ( ABS(uv1[i] - uv2[i]) > dmax ) { */
+/*       dmax = ABS(uv1[i] - uv2[i]) ; */
+/*       *fix = i ; */
+/*     } */
+/*   } */
   
-  return ;
-}
+/*   return ; */
+/* } */
 
 double ssi_bvh_u_global(ssi_bvh_t *bvh, double ul)
 
@@ -887,11 +845,6 @@ double ssi_bvh_u_global(ssi_bvh_t *bvh, double ul)
     fprintf(stderr, "%s: no mapping defined\n", __FUNCTION__) ;
     exit(1) ;
   }
-
-  /* if ( ul < 0 || ul > 1 ) { */
-  /*   fprintf(stderr, "%s: ul (%lg) out of range (0,1)\n", __FUNCTION__, ul) ; */
-  /*   exit(1) ; */
-  /* } */
 
   ug = mfunc(ul, NULL, ssi_bvh_mapping_data_u(bvh)) ;
 
@@ -909,11 +862,6 @@ double ssi_bvh_v_global(ssi_bvh_t *bvh, double vl)
     fprintf(stderr, "%s: no mapping defined\n", __FUNCTION__) ;
     exit(1) ;
   }
-
-  /* if ( vl < 0 || vl > 1 ) { */
-  /*   fprintf(stderr, "%s: vl (%lg) out of range (0,1)\n", __FUNCTION__, vl) ; */
-  /*   exit(1) ; */
-  /* } */
   
   vg = mfunc(vl, NULL, ssi_bvh_mapping_data_v(bvh)) ;
   
@@ -929,74 +877,39 @@ int ssi_point_is_boundary(double *v)
   return 0 ;
 }
 
-int ssi_curve_edge_check(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
-			 double *uv1, double *uv2,
-			 double tol, double *uv, double *work)
-
-{
-  double uvi[4], d1, d2, d, C ; 
-  int fix, r ;
-
-  uv_midpoint(uv1, uv2, uvi, &fix) ;
-
-  r = refine_intersection(bvh1, bvh2, uvi, tol, 1 << bvh2->depth, fix, work) ;
-
-  d  = (uv1[0] - uv2[0])*(uv1[0] - uv2[0]) +
-    (uv1[1] - uv2[1])*(uv1[1] - uv2[1]) ;
-  d1 = (uv1[0] - uvi[0])*(uv1[0] - uvi[0]) +
-    (uv1[1] - uvi[1])*(uv1[1] - uvi[1]) ;
-  d2 = (uvi[0] - uv2[0])*(uvi[0] - uv2[0]) +
-    (uvi[1] - uv2[1])*(uvi[1] - uv2[1]) ;
-
-  if ( uv != NULL ) {
-    uv[0] = uvi[0] ; uv[1] = uvi[1] ; uv[2] = uvi[2] ; uv[3] = uvi[3] ; 
-  }
-
-  d = sqrt(d) ; d1 = sqrt(d1) ; d2 = sqrt(d2) ;
-
-  C = (d1*d1 + d2*d2 - d*d)/2.0/d1/d2 ;
-  C = acos(C) ;
-
-  if ( C <= 0.25*M_PI && d > 1e-9 ) return 1 ;
-  
-  /* if ( ABS(C) < cos(M_PI/4.0) && d > tol ) */
-  /*   return 1 ; */
-  
-  /* if ( d < d1 + d2 && d > tol ) return 1 ; */
-  
-  /* d  = (uv1[2] - uv2[2])*(uv1[2] - uv2[2]) + */
-  /*   (uv1[3] - uv2[3])*(uv1[3] - uv2[3]) ; */
-  /* d1 = (uv1[2] - uvi[2])*(uv1[2] - uvi[2]) + */
-  /*   (uv1[3] - uvi[3])*(uv1[3] - uvi[3]) ; */
-  /* d2 = (uvi[2] - uv2[2])*(uvi[2] - uv2[2]) + */
-  /*   (uvi[3] - uv2[3])*(uvi[3] - uv2[3]) ; */
-
-  /* if ( d < d1 + d2 ) return 1 ; */
-
-  return r ;
-}
-
-int ssi_curve_write_edges(FILE *f, int *e, int estr, int ne)
+int ssi_curve_write_segments(FILE *f, int *s, int sstr, int ns)
 
 {
   int i ;
 
-  for ( i = 0 ; i < ne ; i ++ ) {
-    fprintf(f, "%d %d\n", e[i*estr+0], e[i*estr+1]) ;
+  for ( i = 0 ; i < ns ; i ++ ) {
+    fprintf(f, "%d %d\n", s[i*sstr+0], s[i*sstr+1]) ;
   }
   
   return 0 ;
 }
 
+/** 
+ * Evaluate a point on a surface contained in a Bounding Volume
+ * Hierarchy. Coordinates \f$(u,v)\f$ are mapped from
+ * \f$[0,1]\times[0,1]\f$ before evaluation using ::ssi_bvh_mapping_u
+ * and ::ssi_bvh_mapping_v.
+ * 
+ * @param bvh ::ssi_bvh_t to be evaluated; 
+ * @param u BVH coordinate, \f$0\leq u \leq 1\f$;
+ * @param v BVH coordinate, \f$0\leq v \leq 1\f$;
+ * @param x point on surface \f$\mathbf{x}(u,v)\f$;
+ * @param xu if not NULL, \f$\partial \mathbf{x}/\partial u\f$;
+ * @param xv if not NULL, \f$\partial \mathbf{x}/\partial v\f$.
+ * 
+ * @return 0 on success.
+ */
+
 int ssi_bvh_point_eval(ssi_bvh_t *bvh, double u, double v,
 		       double *x, double *xu, double *xv)
 
-/*
- *  0 <= (u,v) <= 1
- */
-  
 {
-  ssi_surface_func_t sfunc = bvh->sfunc ;
+  ssi_surface_func_t sfunc = ssi_bvh_function(bvh) ;
   double um, vm, du, dv ;
   ssi_mapping_func_t umfunc, vmfunc ;
 
@@ -1012,7 +925,7 @@ int ssi_bvh_point_eval(ssi_bvh_t *bvh, double u, double v,
 
   xu[0] *= du ; xu[1] *= du ; xu[2] *= du ; 
 
-  /* if ( xv == NULL ) return 0 ; */
+  if ( xv == NULL ) return 0 ;
 
   xv[0] *= dv ; xv[1] *= dv ; xv[2] *= dv ; 
   
@@ -1064,15 +977,12 @@ static void segment_point_distance(double *x1, double *x2, double *x,
   r12[2] = x2[2] - x1[2] ;
   r12[3] = x2[3] - x1[3] ;
 
-  /* *t = (r[0]*r12[0] + r[1]*r12[1])/(r12[0]*r12[0] + r12[1]*r12[1]) ; */
   rt = r12[0]*r12[0] + r12[1]*r12[1] + r12[2]*r12[2] + r12[3]*r12[3] ;
   *t = (r[0]*r12[0] + r[1]*r12[1] +r[2]*r12[2] + r[3]*r12[3])/rt ;
 
   if ( (*t >= 0) && (*t <= 1.0) ) {
     r[0] = x1[0] + (*t)*r12[0] ; 
     r[1] = x1[1] + (*t)*r12[1] ;
-    /* *r2 = */
-    /*   (x[0] - r[0])*(x[0] - r[0]) + (x[1] - r[1])*(x[1] - r[1]) ; */
     r[2] = x1[2] + (*t)*r12[2] ;
     r[3] = x1[3] + (*t)*r12[3] ;
     *r2 =
@@ -1082,9 +992,6 @@ static void segment_point_distance(double *x1, double *x2, double *x,
   }
 
   /*find which endpoint is nearest*/
-  /* r12[0] = (x[0] - x1[0])*(x[0] - x1[0]) + (x[1] - x1[1])*(x[1] - x1[1]) ; */
-  /* r12[1] = (x[0] - x2[0])*(x[0] - x2[0]) + (x[1] - x2[1])*(x[1] - x2[1]) ; */
-
   r12[0] = distance4(x, x1) ;
   r12[1] = distance4(x, x2) ;
   
@@ -1186,13 +1093,67 @@ int ssi_segments_add_point(double *p, int pstr,
     seg[sstr*smin+1] = seg[sstr*(*nseg)+0] = ix ;
     (*nseg) ++ ;
   } else {
-    /* fprintf(stderr, "Hello %d\n", i) ; */
     if ( tmin == 0 ) {
       seg[sstr*(*nseg)+0] = ix ; seg[sstr*(*nseg)+1] = seg[sstr*smin+0] ;
     } else {
       seg[sstr*(*nseg)+0] = ix ; seg[sstr*(*nseg)+1] = seg[sstr*smin+1] ;
     }
     (*nseg) ++ ;
+  }
+
+  return 0 ;
+}
+
+int ssi_surface_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
+			     double *c, int cstr, int ncmax, int *nc,
+			     double tol,
+			     int *seg, int sstr, int nsegmax, int *nseg,
+			     double *work)
+
+{
+  int nd, nb, i, r ;
+
+  *nc = 0 ;
+  r =ssi_surface_surface_intersection_points(bvh1, bvh2, c, cstr, nc, ncmax,
+					     tol, work) ;
+  if ( r != 0 ) return 1 ;
+  nd = *nc ;
+  r = ssi_surface_surface_intersection_points(bvh2, bvh1, c, cstr, nc, ncmax,
+					      tol, work) ;
+  if ( r != 0 ) return 1 ;
+  
+  for ( i = nd ; i < *nc ; i ++ ) {
+    swap_double_array(&(c[cstr*i+0]), &(c[cstr*i+2]), 2) ;
+  }
+  
+  *nseg = 0 ; nb = 1 << ssi_bvh_depth(bvh1) ;
+  r = ssi_points_segments(c, cstr, nd, nb, M_SQRT2/nb,
+			  seg, sstr, nsegmax, nseg) ;
+  if ( r != 0 ) return 2 ;
+
+  for ( i = nd ; i < *nc ; i ++ ) {
+    if ( ssi_segments_add_point(c, cstr, seg, sstr, nsegmax, nseg,
+				&(c[i*cstr]), i) != 0 ) return 2 ;
+  }
+  
+  return 0 ;
+}
+
+int ssi_path_free_ends(int np, int *s, int sstr, int ns, int *f, int *nf)
+
+{
+  int i, j, n ;
+
+  *nf = 0 ;
+  for ( i = 0 ; i < np ; i ++ ) {
+    n = 0 ;
+    for ( j = 0 ; j < ns ; j ++ ) {
+      if ( (s[sstr*j+0] == i) || (s[sstr*j+1] == i) ) n ++ ;
+    }
+    if ( n == 1 ) {
+      f[(*nf)] = i ;
+      (*nf) ++ ;
+    }
   }
 
   return 0 ;

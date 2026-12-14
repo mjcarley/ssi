@@ -243,233 +243,14 @@ static void list_surfaces(void)
 /*   return 0 ; */
 /* } */
 
-static int point_search(double *c, int cstr, int nc, int i, int idx)
-
-{
-  int j ;
-
-  for ( j = 0 ; j < nc ; j ++ ) {
-    if ( c[j*cstr+i] == idx )
-      return j ;
-  }
-
-  return -1 ;
-}
-
-static void insert_segments(int *s, int *ns, int *id)
-
-{
-  int i, j ;
-
-  for ( i = 0 ; i < 4 ; i ++ ) {
-    for ( j = i + 1 ; j < 4 ; j ++ ) {
-      if ( id[i] != -1 && id[j] != -1 ) {
-	s[2*(*ns)+0] = id[i] ;
-	s[2*(*ns)+1] = id[j] ;
-	(*ns) ++ ;
-      }
-    }
-  }
-  
-  return ;
-}
-
-static void uv_midpoint(double *uv1, double *uv2, double *uv, int *fix)
-
-{
-  int i ;
-  double dmax ;
-
-  dmax = 0 ;
-  for ( i = 0 ; i < 4 ; i ++ ) {
-    uv[i] = 0.5*(uv1[i] + uv2[i]) ;
-    if ( ABS(uv1[i] - uv2[i]) > dmax ) {
-      dmax = ABS(uv1[i] - uv2[i]) ;
-      *fix = i ;
-    }
-  }
-
-  /* for ( i = 2 ; i < 4 ; i ++ ) { */
-  /*   uv[i] = 0.5*(uv1[i] + uv2[i]) ; */
-  /* }   */
-  
-  return ;
-}
-
-static double refine_func(double *x, int n, void *d)
-
-{
-  void **data = d ;
-  ssi_bvh_t *bvh1 = data[0] ;
-  ssi_bvh_t *bvh2 = data[1] ;
-  double uvfix = *((double *)data[2]) ;
-  int fix = *((int *)data[3]) ;
-  int i ;
-  double uv[4], u1, v1, u2, v2, x1[3], x2[3], R ;
-
-  uv[fix] = uvfix ;
-  for ( i = 0 ; i < fix ; i ++ ) {
-    uv[i] = x[i] ;
-  }
-  for ( i = fix+1 ; i < 4 ; i ++ ) {
-    uv[i] = x[i-1] ;
-  }
-  
-  u1 = ssi_bvh_u_global(bvh1,uv[0]) ; v1 = ssi_bvh_v_global(bvh1,uv[1]) ;
-  u2 = ssi_bvh_u_global(bvh2,uv[2]) ; v2 = ssi_bvh_v_global(bvh2,uv[3]) ;
-
-  bvh1->sfunc(u1, v1, x1, NULL, NULL, bvh1->sdata) ;
-  bvh2->sfunc(u2, v2, x2, NULL, NULL, bvh2->sdata) ;  
-
-  R = ssi_vector_distance2(x1, x2) ;
-  
-  return R ;
-}
-
-static int refine_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
-			       double *uvst, double tol, int n,
-			       int fix, double *work)
-
-{
-  double h0, x[3], r ;
-  int i, nc ;
-  void *data[8] ;
-
-  if ( tol == 0 ) return 0 ;
-
-  nc = ( fix < 4 ? 3 : 4 ) ;
-  
-  data[0] = bvh1 ; data[1] = bvh2 ; data[3] = &fix ;
-  data[2] = &(uvst[fix]) ;
-  for ( i =       0 ; i < fix ; i ++ ) x[i  ] = uvst[i] ;
-  for ( i = fix + 1 ; i <   4 ; i ++ ) x[i-1] = uvst[i] ;
-
-  h0 = 1.0/n ;
-  
-  r = praxis(tol, h0, nc, 0, x, refine_func, data, work) ;
-
-  for ( i =       0 ; i < fix ; i ++ ) uvst[i] = x[i  ] ;
-  for ( i = fix + 1 ; i <   4 ; i ++ ) uvst[i] = x[i-1] ;
-
-  if ( r > tol ) return 1 ;
-
-  if ( uvst[0] < 0 || uvst[0] > 1 ) return 1 ;
-  if ( uvst[1] < 0 || uvst[1] > 1 ) return 1 ;
-  if ( uvst[2] < 0 || uvst[2] > 1 ) return 1 ;
-  if ( uvst[3] < 0 || uvst[3] > 1 ) return 1 ;
-  
-  return 0 ;
-}
-
-int ssi_surface_surface_intersection_segments(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
-					      double *c, int cstr, int *nc,
-					      int ncmax,
-					      double tol,
-					      int *seg, int *nseg,
-					      double *work)
-
-{
-  int n, i, j, k, id[4], idx, nn ;
-  double len, lj, lk ;
-  
-  n = (1 << bvh2->depth) ;
-
-  for ( i = 0 ; i < n ; i ++ ) {
-    for ( j = 0 ; j < n ; j ++ ) {
-      idx = (j+0)*(n+1) + i ;
-      id[0] = point_search(c, cstr, *nc, 4, (double)idx) ;
-      idx = (i+1)*(n+1) + j + (n+1)*(n+1) ;
-      id[1] = point_search(c, cstr, *nc, 4, (double)idx) ;
-      idx = (j+1)*(n+1) + i ;
-      id[2] = point_search(c, cstr, *nc, 4, (double)idx) ;
-      idx = (i+0)*(n+1) + j + (n+1)*(n+1) ;
-      id[3] = point_search(c, cstr, *nc, 4, (double)idx) ;
-
-      insert_segments(seg, nseg, id) ;
-      
-    }
-  }
-
-  /* return 0 ; */
-  
-  /*split and check segments*/
-  nn = *nseg ;
-  for ( i = 0 ; i < nn ; i ++ ) {
-    int fix, r ;
-    j = seg[2*i+0] ; k = seg[2*i+1] ;
-    uv_midpoint(&(c[j*cstr]), &(c[k*cstr]), &(c[(*nc)*cstr]), &fix) ;
-    r = refine_intersection(bvh1, bvh2, &(c[(*nc)*cstr]), tol, n, fix, work) ;
-    len =
-      sqrt((c[j*cstr+2] - c[k*cstr+2])*(c[j*cstr+2] - c[k*cstr+2]) +
-	   (c[j*cstr+3] - c[k*cstr+3])*(c[j*cstr+3] - c[k*cstr+3])) ;
-    lj =
-      sqrt((c[j*cstr+2] - c[(*nc)*cstr+2])*(c[j*cstr+2] - c[(*nc)*cstr+2]) +
-	   (c[j*cstr+3] - c[(*nc)*cstr+3])*(c[j*cstr+3] - c[(*nc)*cstr+3])) ;
-    lk =
-      sqrt((c[(*nc)*cstr+2] - c[k*cstr+2])*(c[(*nc)*cstr+2] - c[k*cstr+2]) +
-	   (c[(*nc)*cstr+3] - c[k*cstr+3])*(c[(*nc)*cstr+3] - c[k*cstr+3])) ;
-    
-    if ( r == 0  &&( lj + lk < 3.0*len) ) {      
-	seg[2*i+1] = (*nc) ;
-	seg[2*(*nseg)+0] = (*nc) ;
-	seg[2*(*nseg)+1] = k ;
-	(*nseg) ++ ;
-	(*nc) ++ ;
-    } else {
-      /* seg[2*i+0] = seg[2*((*nseg)-1)+0] ; */
-      /* seg[2*i+1] = seg[2*((*nseg)-1)+1] ; */
-      /* (*nseg) -- ; */
-      /* i -- ; */
-      seg[2*i+0] = seg[2*i+1] = -1 ;
-    }
-  }
-  
-  return 0 ;
-}
-
-
-static void segment_free_ends(int np, int *s, int sstr, int ns,
-			      int *free, int *nf)
-
-{
-  int i, j, n ;
-
-  *nf = 0 ;
-  for ( i = 0 ; i < np ; i ++ ) {
-    n = 0 ;
-    for ( j = 0 ; j < ns ; j ++ ) {
-      if ( (s[sstr*j+0] == i) || (s[sstr*j+1] == i) ) n ++ ;
-    }
-    if ( n == 1 ) {
-      free[(*nf)] = i ;
-      (*nf) ++ ;
-    }
-  }
-  
-  return ;
-}
-
-static void swap_double_array(double *a, double *b, int n)
-
-{
-  int i ;
-  double tmp ;
-
-  for ( i = 0 ; i < n ; i ++ ) {
-    tmp = a[i] ; a[i] = b[i] ; b[i] = tmp ;
-  }
-  
-  return ;
-}
-
 int main(int argc, char **argv)
 
 {
   ssi_bvh_t *bvh1, *bvh2 ;
-  int depth1, depth2, i, cstr, nc, ncmax, nd, na,  nb ;
-  int seg[8192], nseg, nsegmax, sstr, free[128], nfree ;
+  int depth1, depth2, i, cstr, nc, ncmax, na ;
+  int seg[8192], nseg, nsegmax, sstr, ef[128], nfree ;
   double del, u1, v1, u2, v2, c1[8], c2[8] ;
-  double *c, x1[3], x2[3], xu[3], xv[3], work[8192], tol, *pm ;
+  double *c, x1[3], x2[3], xu[3], xv[3], work[32], tol, *pm ;
   void *sfunc1, *sfunc2 ;
   FILE *output ;
   char ch, *sname ;
@@ -558,34 +339,14 @@ int main(int argc, char **argv)
   ssi_bvh_write_bboxes(output, bvh1, ssi_bvh_depth(bvh1)-1) ;
   fclose(output) ;
 
-  nc = 0 ; nd = 0 ; 
-  ssi_surface_surface_intersection_points(bvh1, bvh2, c, cstr, &nc, ncmax,
-					  tol, work) ;
-  nd = nc ;
-  fprintf(stderr, "%d points\n", nc) ;
-  ssi_surface_surface_intersection_points(bvh2, bvh1, c, cstr, &nc, ncmax,
-					  tol, work) ;
-  fprintf(stderr, "%d points\n", nc) ;
-  nb = 1 << bvh1->depth ;
-
-  nseg = 0 ;
-  ssi_points_segments(c, cstr, nd, nb, M_SQRT2/nb, seg, sstr, nsegmax, &nseg) ;
-  fprintf(stderr, "%d segments\n", nseg) ;
-
-  for ( i = nd ; i < nc ; i ++ ) {
-    swap_double_array(&(c[cstr*i+0]), &(c[cstr*i+2]), 2) ;
-  }
-
-  for ( i = nd ; i < nc ; i ++ ) {
-    ssi_segments_add_point(c, cstr, seg, sstr, nsegmax, &nseg,
-			   &(c[i*cstr]), i) ;
-  }
+  ssi_surface_intersection(bvh1, bvh2, c, cstr, ncmax, &nc, tol,
+			   seg, sstr, nsegmax, &nseg, work) ;
   
-  segment_free_ends(nc, seg, sstr, nseg, free, &nfree) ;
+  ssi_path_free_ends(nc, seg, sstr, nseg, ef, &nfree) ;
 
   fprintf(stderr, "free ends:\n") ;
   for ( i = 0 ; i < nfree ; i ++ ) {
-    fprintf(stderr, "%d\n", free[i]) ;
+    fprintf(stderr, "%d\n", ef[i]) ;
   }
 
   output = fopen("points.dat", "w") ;
@@ -605,7 +366,7 @@ int main(int argc, char **argv)
   fclose(output) ;
 
   output = fopen("segments.dat", "w") ;
-  ssi_curve_write_edges(output, seg, sstr, nseg) ;
+  ssi_curve_write_segments(output, seg, sstr, nseg) ;
   fclose(output) ;
   
   return 0 ;

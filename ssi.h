@@ -133,9 +133,12 @@ int ssi_points_segments(double *p, int pstr, int np, int nb, double l2max,
 int ssi_segments_add_point(double *p, int pstr,
 			   int *seg, int sstr, int nsegmax, int *nseg,
 			   double *x, int ix) ;
-int ssi_curve_edge_check(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
-			 double *uv1, double *uv2,
-			 double tol, double *uv, double *work) ;
-int ssi_curve_write_edges(FILE *f, int *e, int estr, int ne) ;
+int ssi_curve_write_segments(FILE *f, int *s, int sstr, int ns) ;
+int ssi_surface_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
+			     double *c, int cstr, int ncmax, int *nc,
+			     double tol,
+			     int *seg, int sstr, int nsegmax, int *nseg,
+			     double *work) ;
+int ssi_path_free_ends(int np, int *s, int sstr, int ns, int *f, int *nf) ;
 
 #endif /*__SSI_H_INCLUDED__*/
