@@ -1061,8 +1061,8 @@ int ssi_points_segments(double *p, int pstr, int np, int nb, double l2max,
 	for ( l = k + 1 ; l < nbox ; l ++ ) {
 	  /*ignore spuriously long segments*/
 	  if ( distance4(&(p[boxes[k]*pstr]), &(p[boxes[l]*pstr])) < l2max ) {
-	    seg[sstr*(*nseg)+0] = boxes[k] ;
-	    seg[sstr*(*nseg)+1] = boxes[l] ;
+	    seg[sstr*(*nseg)+0] = MIN(boxes[k], boxes[l]) ;
+	    seg[sstr*(*nseg)+1] = MAX(boxes[k], boxes[l]) ;
 	    (*nseg) ++ ;
 	    if ( (*nseg) >= nsegmax ) return 1 ;
 	  }
@@ -1079,7 +1079,7 @@ int ssi_segments_add_point(double *p, int pstr,
 			   double *x, int ix)
 
 {
-  int smin ;
+  int smin, i, j ;
   double tmin, r2min ;
 
   if ( *nseg >= nsegmax ) return 1 ;
@@ -1089,14 +1089,17 @@ int ssi_segments_add_point(double *p, int pstr,
 
   if ( (tmin > 0.0) && (tmin < 1.0) ) {
     /*insert point and split segment*/
-    seg[sstr*(*nseg)+1] = seg[sstr*smin+1] ;
-    seg[sstr*smin+1] = seg[sstr*(*nseg)+0] = ix ;
+    i = seg[sstr*smin+0] ; j = seg[sstr*smin+1] ;
+    seg[sstr*  smin +0] = MIN(i,ix) ; seg[sstr*  smin +1] = MAX(i,ix) ;
+    seg[sstr*(*nseg)+0] = MIN(j,ix) ; seg[sstr*(*nseg)+1] = MAX(j,ix) ;
     (*nseg) ++ ;
   } else {
     if ( tmin == 0 ) {
-      seg[sstr*(*nseg)+0] = ix ; seg[sstr*(*nseg)+1] = seg[sstr*smin+0] ;
+      seg[sstr*(*nseg)+0] = MIN(ix,seg[sstr*smin+0]) ;
+      seg[sstr*(*nseg)+1] = MAX(ix,seg[sstr*smin+0]) ;
     } else {
-      seg[sstr*(*nseg)+0] = ix ; seg[sstr*(*nseg)+1] = seg[sstr*smin+1] ;
+      seg[sstr*(*nseg)+0] = MIN(ix,seg[sstr*smin+1]) ;
+      seg[sstr*(*nseg)+1] = MAX(ix,seg[sstr*smin+1]) ;
     }
     (*nseg) ++ ;
   }

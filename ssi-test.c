@@ -135,7 +135,6 @@ int wing_func(double u, double v, double *x, double *xu, double *xv,
   xu[1] = 0.0 ;
   
   xu[2] *= c[3] ; xu[0] *= c[3] ; xu[1] *= c[4] ;
-  /* xu[0] *= c[3] ; xu[1] *= c[3] ; xu[2] *= c[4] ;    */
 
   return 0 ;
 }
@@ -180,7 +179,6 @@ static void parse_surface(char *arg, void **func, double *c)
   i = 0 ;
   tok = strtok(NULL, "(), ") ;    
   while ( tok != NULL ) {
-    /* fprintf(stderr, "%s\n", tok) ; */
     c[i] = atof(tok) ; i ++ ;
     tok = strtok(NULL, "(), ") ;    
   } 
