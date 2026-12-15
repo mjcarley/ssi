@@ -12,3 +12,14 @@
 \_form#11=86x14:$(1/r_{1},1/r_{2},1/r_{3}$
 \_form#12=74x14:$(u_{1},v_{1},u_{2},v_{2})$
 \_form#13=5x9:$i$
+\_form#14=39x14:$(u_{1},v_{1})$
+\_form#15=49x14:$u_{1}=i/n$
+\_form#16=49x14:$v_{1}=j/n$
+\_form#17=38x11:$n=2^{d}$
+\_form#18=6x10:$d$
+\_form#19=28x14:$(u,v)$
+\_form#20=64x14:$[0,1]\times[0,1]$
+\_form#21=53x11:$0\leq v \leq 1$
+\_form#22=36x14:$\mathbf{x}(u,v)$
+\_form#23=35x14:$\partial \mathbf{x}/\partial u$
+\_form#24=35x14:$\partial \mathbf{x}/\partial v$

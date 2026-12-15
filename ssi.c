@@ -1107,6 +1107,26 @@ int ssi_segments_add_point(double *p, int pstr,
   return 0 ;
 }
 
+/** 
+ * Find intersection curve of two surfaces.
+ * 
+ * @param bvh1 an initialised ::ssi_bvh_t;
+ * @param bvh2 an initialised ::ssi_bvh_t;
+ * @param c on exit contains points on intersection curve;
+ * @param cstr data stride in \a c (must be at least 4);
+ * @param ncmax maximum number of points in \a c;
+ * @param nc on exit, number of points in \a c; 
+ * @param tol convergence tolerance for intersection;
+ * @param seg list of segments on intersection curve(s);
+ * @param sstr data stride in \a s (must be at least 2);
+ * @param nsegmax maximum number of segments in \a seg;
+ * @param nseg on exit, number of segments in \a seg;
+ * @param work workspace, at least 27 elements.
+ * 
+ * @return 0 on success, 1 if maximum number of points is reached, 2
+ * if maximum number of segments is reached.
+ */
+
 int ssi_surface_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
 			     double *c, int cstr, int ncmax, int *nc,
 			     double tol,
@@ -1141,6 +1161,21 @@ int ssi_surface_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
   
   return 0 ;
 }
+
+/** 
+ * Find free ends of a list of segments. A free end is node with only
+ * one segment connected to it.
+ * 
+ * @param np number of points in list;
+ * @param s list of segments;
+ * @param sstr data stride in \a s;
+ * @param ns number of segments in \a s;
+ * @param f on exit contains list of nodes which appear on only one 
+ * segment in \a s;
+ * @param nf on exit, number of entries in \a f.
+ * 
+ * @return 0 on success.
+ */
 
 int ssi_path_free_ends(int np, int *s, int sstr, int ns, int *f, int *nf)
 

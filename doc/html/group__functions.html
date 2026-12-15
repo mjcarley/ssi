@@ -49,12 +49,12 @@ $(function() {
 <tr class="separator:gadd55574cec39503d3a47aa5facb3ce59"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gaff78c41b4c15592c4e079aeded215d0f"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#gaff78c41b4c15592c4e079aeded215d0f">ssi_crawl</a> (ssi_crawl_workspace_t *w, int *p, int *np)</td></tr>
 <tr class="separator:gaff78c41b4c15592c4e079aeded215d0f"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ga2f941146c4f2226639d6924dcf072801"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga2f941146c4f2226639d6924dcf072801">ssi_mapping_linear</a> (double u, void *data)</td></tr>
-<tr class="separator:ga2f941146c4f2226639d6924dcf072801"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:gaa1d684b163000b11e227fbcc7bec528d"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#gaa1d684b163000b11e227fbcc7bec528d">ssi_mapping_cosine</a> (double u, void *data)</td></tr>
-<tr class="separator:gaa1d684b163000b11e227fbcc7bec528d"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ga900f601e083b163fd4762c4a1daf36d9"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga900f601e083b163fd4762c4a1daf36d9">ssi_mapping_split_cosine</a> (double u, void *data)</td></tr>
-<tr class="separator:ga900f601e083b163fd4762c4a1daf36d9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga7d2940d26a567f6e735afdfea67dbdb4"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga7d2940d26a567f6e735afdfea67dbdb4">ssi_mapping_linear</a> (double u, double *du, void *data)</td></tr>
+<tr class="separator:ga7d2940d26a567f6e735afdfea67dbdb4"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga6948f55a83d1d9863fea135d87165a07"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga6948f55a83d1d9863fea135d87165a07">ssi_mapping_cosine</a> (double u, double *du, void *data)</td></tr>
+<tr class="separator:ga6948f55a83d1d9863fea135d87165a07"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga71f034c1f99a0a22a552287dbd7ac093"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga71f034c1f99a0a22a552287dbd7ac093">ssi_mapping_split_cosine</a> (double u, double *du, void *data)</td></tr>
+<tr class="separator:ga71f034c1f99a0a22a552287dbd7ac093"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga47e9e39d7b2cceed9ff9ce8254c6c495"><td class="memItemLeft" align="right" valign="top">ssi_bvh_t *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga47e9e39d7b2cceed9ff9ce8254c6c495">ssi_bvh_new</a> (int depth)</td></tr>
 <tr class="separator:ga47e9e39d7b2cceed9ff9ce8254c6c495"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga7568169f2c95c6cf548f44e4fb0e9712"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga7568169f2c95c6cf548f44e4fb0e9712">ssi_bvh_fill_grid</a> (ssi_bvh_t *bvh, ssi_surface_func_t sfunc, void *data)</td></tr>
@@ -73,12 +73,14 @@ $(function() {
 <tr class="separator:ga5cd11e56161d8e6d1a4dae554d601dda"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga1ee961eb614e9a34c5346499e5e6f130"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga1ee961eb614e9a34c5346499e5e6f130">ssi_bvh_ray_intersection</a> (ssi_bvh_t *bvh, double *orig, double *r, double rtmin, double rtmax, double *uv, int uvstr)</td></tr>
 <tr class="separator:ga1ee961eb614e9a34c5346499e5e6f130"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ga76423388b7d450546579e1fb9545ce10"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga76423388b7d450546579e1fb9545ce10">ssi_surface_surface_intersection</a> (ssi_bvh_t *bvh1, ssi_bvh_t *bvh2, double *c, int cstr, int *nc, int ncmax, double tol, double *work)</td></tr>
-<tr class="separator:ga76423388b7d450546579e1fb9545ce10"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ga58abd48fad5b39955186e79557a84933"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga58abd48fad5b39955186e79557a84933">ssi_curve_sort_points</a> (double *c, int cstr, int nc, int *dup, int *nd)</td></tr>
-<tr class="separator:ga58abd48fad5b39955186e79557a84933"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ga4c61b1777fb802106ad97e9683118f13"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga4c61b1777fb802106ad97e9683118f13">ssi_curve_join_points</a> (ssi_bvh_t *bvh1, ssi_bvh_t *bvh2, double *c, int cstr, int *nc, int *dup, int nd, int *p, int *brks, int *nb, ssi_crawl_workspace_t *ws)</td></tr>
-<tr class="separator:ga4c61b1777fb802106ad97e9683118f13"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga5135e4948bd49523c1f073a4d01aa6f7"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga5135e4948bd49523c1f073a4d01aa6f7">ssi_surface_surface_intersection_points</a> (ssi_bvh_t *bvh1, ssi_bvh_t *bvh2, double *c, int cstr, int *nc, int ncmax, double tol, double *work)</td></tr>
+<tr class="separator:ga5135e4948bd49523c1f073a4d01aa6f7"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga190dce46e725d49fa59921cfbea8e93e"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga190dce46e725d49fa59921cfbea8e93e">ssi_bvh_point_eval</a> (ssi_bvh_t *bvh, double u, double v, double *x, double *xu, double *xv)</td></tr>
+<tr class="separator:ga190dce46e725d49fa59921cfbea8e93e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga96965e433f2ecd893e391500d35ec36c"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga96965e433f2ecd893e391500d35ec36c">ssi_surface_intersection</a> (ssi_bvh_t *bvh1, ssi_bvh_t *bvh2, double *c, int cstr, int ncmax, int *nc, double tol, int *seg, int sstr, int nsegmax, int *nseg, double *work)</td></tr>
+<tr class="separator:ga96965e433f2ecd893e391500d35ec36c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga3bb8f4e1b0d848ee31e9b6453eb4b1d2"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga3bb8f4e1b0d848ee31e9b6453eb4b1d2">ssi_path_free_ends</a> (int np, int *s, int sstr, int ns, int *f, int *nf)</td></tr>
+<tr class="separator:ga3bb8f4e1b0d848ee31e9b6453eb4b1d2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <h2 class="groupheader">Function Documentation</h2>
@@ -262,7 +264,7 @@ $(function() {
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>pointer to newly allocated ::ssi_bvh_t. </dd></dl>
 
-<p class="reference">References <a class="el" href="group__functions.html#ga2f941146c4f2226639d6924dcf072801">ssi_mapping_linear()</a>.</p>
+<p class="reference">References <a class="el" href="group__functions.html#ga7d2940d26a567f6e735afdfea67dbdb4">ssi_mapping_linear()</a>.</p>
 
 </div>
 </div>
@@ -337,6 +339,71 @@ $(function() {
 <dl class="section return"><dt>Returns</dt><dd>0 on success. </dd></dl>
 
 <p class="reference">Referenced by <a class="el" href="group__functions.html#ga19ca26bb8399278ee6e83a0866b3fbe6">ssi_bvh_make_bboxes()</a>.</p>
+
+</div>
+</div>
+<a id="ga190dce46e725d49fa59921cfbea8e93e" name="ga190dce46e725d49fa59921cfbea8e93e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga190dce46e725d49fa59921cfbea8e93e">&#9670;&nbsp;</a></span>ssi_bvh_point_eval()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int ssi_bvh_point_eval </td>
+          <td>(</td>
+          <td class="paramtype">ssi_bvh_t *&#160;</td>
+          <td class="paramname"><em>bvh</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double&#160;</td>
+          <td class="paramname"><em>u</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double&#160;</td>
+          <td class="paramname"><em>v</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double *&#160;</td>
+          <td class="paramname"><em>x</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double *&#160;</td>
+          <td class="paramname"><em>xu</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double *&#160;</td>
+          <td class="paramname"><em>xv</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p >Evaluate a point on a surface contained in a Bounding Volume Hierarchy. Coordinates <img class="formulaInl" alt="$(u,v)$" src="form_19.png" width="28" height="14"/> are mapped from <img class="formulaInl" alt="$[0,1]\times[0,1]$" src="form_20.png" width="64" height="14"/> before evaluation using ::ssi_bvh_mapping_u and ::ssi_bvh_mapping_v.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">bvh</td><td>::ssi_bvh_t to be evaluated; </td></tr>
+    <tr><td class="paramname">u</td><td>BVH coordinate, <img class="formulaInl" alt="$0\leq u \leq 1$" src="form_1.png" width="54" height="11"/>; </td></tr>
+    <tr><td class="paramname">v</td><td>BVH coordinate, <img class="formulaInl" alt="$0\leq v \leq 1$" src="form_21.png" width="53" height="11"/>; </td></tr>
+    <tr><td class="paramname">x</td><td>point on surface <img class="formulaInl" alt="$\mathbf{x}(u,v)$" src="form_22.png" width="36" height="14"/>; </td></tr>
+    <tr><td class="paramname">xu</td><td>if not NULL, <img class="formulaInl" alt="$\partial \mathbf{x}/\partial u$" src="form_23.png" width="35" height="14"/>; </td></tr>
+    <tr><td class="paramname">xv</td><td>if not NULL, <img class="formulaInl" alt="$\partial \mathbf{x}/\partial v$" src="form_24.png" width="35" height="14"/>.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>0 on success. </dd></dl>
 
 </div>
 </div>
@@ -536,8 +603,6 @@ $(function() {
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>0 on success. </dd></dl>
 
-<p class="reference">Referenced by <a class="el" href="group__functions.html#ga4c61b1777fb802106ad97e9683118f13">ssi_curve_join_points()</a>.</p>
-
 </div>
 </div>
 <a id="gadd55574cec39503d3a47aa5facb3ce59" name="gadd55574cec39503d3a47aa5facb3ce59"></a>
@@ -628,175 +693,8 @@ $(function() {
 
 </div>
 </div>
-<a id="ga4c61b1777fb802106ad97e9683118f13" name="ga4c61b1777fb802106ad97e9683118f13"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ga4c61b1777fb802106ad97e9683118f13">&#9670;&nbsp;</a></span>ssi_curve_join_points()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">int ssi_curve_join_points </td>
-          <td>(</td>
-          <td class="paramtype">ssi_bvh_t *&#160;</td>
-          <td class="paramname"><em>bvh1</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">ssi_bvh_t *&#160;</td>
-          <td class="paramname"><em>bvh2</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double *&#160;</td>
-          <td class="paramname"><em>c</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>cstr</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int *&#160;</td>
-          <td class="paramname"><em>nc</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int *&#160;</td>
-          <td class="paramname"><em>dup</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>nd</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int *&#160;</td>
-          <td class="paramname"><em>p</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int *&#160;</td>
-          <td class="paramname"><em>brks</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int *&#160;</td>
-          <td class="paramname"><em>nb</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">ssi_crawl_workspace_t *&#160;</td>
-          <td class="paramname"><em>ws</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p >Join intersection points into intersection curves.</p>
-<p >Intersection curves are output as a list of indices in <em>p</em> and individual curves in the list are found using the break points in <em>brks:</em> </p>
-<div class="fragment"><div class="line"><span class="keywordflow">for</span> ( i = 0 ; i &lt; nb ; i ++ ) {</div>
-<div class="line">  <span class="keywordflow">for</span> ( j = brks[i] ; j &lt; brks[i+1] ; j ++ ) {</div>
-<div class="line">    pointer to coordinates on curve is &amp;(c[p[j]*cstr])</div>
-<div class="line">  }</div>
-<div class="line">}</div>
-</div><!-- fragment --><dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">bvh1</td><td>initialised ::ss_bvh_t for first surface; </td></tr>
-    <tr><td class="paramname">bvh2</td><td>initialised ::ss_bvh_t for second surface; </td></tr>
-    <tr><td class="paramname">c</td><td>list of intersection points from <a class="el" href="group__functions.html#ga76423388b7d450546579e1fb9545ce10">ssi_surface_surface_intersection</a>, sorted by <a class="el" href="group__functions.html#ga58abd48fad5b39955186e79557a84933">ssi_curve_sort_points</a>; </td></tr>
-    <tr><td class="paramname">cstr</td><td>stride in <em>c</em>; </td></tr>
-    <tr><td class="paramname">nc</td><td>number of intersection points; </td></tr>
-    <tr><td class="paramname">dup</td><td>list of duplicates from <a class="el" href="group__functions.html#ga58abd48fad5b39955186e79557a84933">ssi_curve_sort_points</a>; </td></tr>
-    <tr><td class="paramname">nd</td><td>number of duplicate points. </td></tr>
-    <tr><td class="paramname">p</td><td>on exit, ordered indices of points on intersection curves; </td></tr>
-    <tr><td class="paramname">brks</td><td>indices in <em>p</em> of breakpoints between curves; </td></tr>
-    <tr><td class="paramname">nb</td><td>on exit, number of breakpoints; </td></tr>
-    <tr><td class="paramname">ws</td><td>workspace, at least 27 doubles.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>0 on success. </dd></dl>
-
-<p class="reference">References <a class="el" href="group__functions.html#gaff78c41b4c15592c4e079aeded215d0f">ssi_crawl()</a>.</p>
-
-</div>
-</div>
-<a id="ga58abd48fad5b39955186e79557a84933" name="ga58abd48fad5b39955186e79557a84933"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ga58abd48fad5b39955186e79557a84933">&#9670;&nbsp;</a></span>ssi_curve_sort_points()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">int ssi_curve_sort_points </td>
-          <td>(</td>
-          <td class="paramtype">double *&#160;</td>
-          <td class="paramname"><em>c</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>cstr</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>nc</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int *&#160;</td>
-          <td class="paramname"><em>dup</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int *&#160;</td>
-          <td class="paramname"><em>nd</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p >Sort intersection points found using <a class="el" href="group__functions.html#ga76423388b7d450546579e1fb9545ce10">ssi_surface_surface_intersection</a> and find duplicates</p>
-<p >Points are sorted by coordinates on first surface.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">c</td><td>list of intersection points from <a class="el" href="group__functions.html#ga76423388b7d450546579e1fb9545ce10">ssi_surface_surface_intersection</a>; </td></tr>
-    <tr><td class="paramname">cstr</td><td>stride in <em>c</em>; </td></tr>
-    <tr><td class="paramname">nc</td><td>number of intersection points; </td></tr>
-    <tr><td class="paramname">dup</td><td>on exit, contains indices of points duplicated on first surface; </td></tr>
-    <tr><td class="paramname">nd</td><td>number of duplicate points.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>0 on success. </dd></dl>
-
-</div>
-</div>
-<a id="gaa1d684b163000b11e227fbcc7bec528d" name="gaa1d684b163000b11e227fbcc7bec528d"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#gaa1d684b163000b11e227fbcc7bec528d">&#9670;&nbsp;</a></span>ssi_mapping_cosine()</h2>
+<a id="ga6948f55a83d1d9863fea135d87165a07" name="ga6948f55a83d1d9863fea135d87165a07"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga6948f55a83d1d9863fea135d87165a07">&#9670;&nbsp;</a></span>ssi_mapping_cosine()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -806,6 +704,12 @@ $(function() {
           <td>(</td>
           <td class="paramtype">double&#160;</td>
           <td class="paramname"><em>u</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double *&#160;</td>
+          <td class="paramname"><em>du</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -832,8 +736,8 @@ $(function() {
 
 </div>
 </div>
-<a id="ga2f941146c4f2226639d6924dcf072801" name="ga2f941146c4f2226639d6924dcf072801"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ga2f941146c4f2226639d6924dcf072801">&#9670;&nbsp;</a></span>ssi_mapping_linear()</h2>
+<a id="ga7d2940d26a567f6e735afdfea67dbdb4" name="ga7d2940d26a567f6e735afdfea67dbdb4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga7d2940d26a567f6e735afdfea67dbdb4">&#9670;&nbsp;</a></span>ssi_mapping_linear()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -843,6 +747,12 @@ $(function() {
           <td>(</td>
           <td class="paramtype">double&#160;</td>
           <td class="paramname"><em>u</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double *&#160;</td>
+          <td class="paramname"><em>du</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -861,6 +771,7 @@ $(function() {
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">u</td><td>input parameter <img class="formulaInl" alt="$0\leq u \leq 1$" src="form_1.png" width="54" height="11"/>; </td></tr>
+    <tr><td class="paramname">du</td><td>if not NULL, contains derivative of mapping on exit; </td></tr>
     <tr><td class="paramname">data</td><td>pointer to double array of <img class="formulaInl" alt="$[u_{\min}, u_{\max}]$" src="form_2.png" width="61" height="14"/></td></tr>
   </table>
   </dd>
@@ -871,8 +782,8 @@ $(function() {
 
 </div>
 </div>
-<a id="ga900f601e083b163fd4762c4a1daf36d9" name="ga900f601e083b163fd4762c4a1daf36d9"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ga900f601e083b163fd4762c4a1daf36d9">&#9670;&nbsp;</a></span>ssi_mapping_split_cosine()</h2>
+<a id="ga71f034c1f99a0a22a552287dbd7ac093" name="ga71f034c1f99a0a22a552287dbd7ac093"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga71f034c1f99a0a22a552287dbd7ac093">&#9670;&nbsp;</a></span>ssi_mapping_split_cosine()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -882,6 +793,12 @@ $(function() {
           <td>(</td>
           <td class="paramtype">double&#160;</td>
           <td class="paramname"><em>u</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double *&#160;</td>
+          <td class="paramname"><em>du</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -908,14 +825,188 @@ $(function() {
 
 </div>
 </div>
-<a id="ga76423388b7d450546579e1fb9545ce10" name="ga76423388b7d450546579e1fb9545ce10"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ga76423388b7d450546579e1fb9545ce10">&#9670;&nbsp;</a></span>ssi_surface_surface_intersection()</h2>
+<a id="ga3bb8f4e1b0d848ee31e9b6453eb4b1d2" name="ga3bb8f4e1b0d848ee31e9b6453eb4b1d2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga3bb8f4e1b0d848ee31e9b6453eb4b1d2">&#9670;&nbsp;</a></span>ssi_path_free_ends()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">int ssi_surface_surface_intersection </td>
+          <td class="memname">int ssi_path_free_ends </td>
+          <td>(</td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>np</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int *&#160;</td>
+          <td class="paramname"><em>s</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>sstr</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>ns</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int *&#160;</td>
+          <td class="paramname"><em>f</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int *&#160;</td>
+          <td class="paramname"><em>nf</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p >Find free ends of a list of segments. A free end is node with only one segment connected to it.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">np</td><td>number of points in list; </td></tr>
+    <tr><td class="paramname">s</td><td>list of segments; </td></tr>
+    <tr><td class="paramname">sstr</td><td>data stride in <em>s</em>; </td></tr>
+    <tr><td class="paramname">ns</td><td>number of segments in <em>s</em>; </td></tr>
+    <tr><td class="paramname">f</td><td>on exit contains list of nodes which appear on only one segment in <em>s</em>; </td></tr>
+    <tr><td class="paramname">nf</td><td>on exit, number of entries in <em>f</em>.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>0 on success. </dd></dl>
+
+</div>
+</div>
+<a id="ga96965e433f2ecd893e391500d35ec36c" name="ga96965e433f2ecd893e391500d35ec36c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga96965e433f2ecd893e391500d35ec36c">&#9670;&nbsp;</a></span>ssi_surface_intersection()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int ssi_surface_intersection </td>
+          <td>(</td>
+          <td class="paramtype">ssi_bvh_t *&#160;</td>
+          <td class="paramname"><em>bvh1</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">ssi_bvh_t *&#160;</td>
+          <td class="paramname"><em>bvh2</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double *&#160;</td>
+          <td class="paramname"><em>c</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>cstr</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>ncmax</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int *&#160;</td>
+          <td class="paramname"><em>nc</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double&#160;</td>
+          <td class="paramname"><em>tol</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int *&#160;</td>
+          <td class="paramname"><em>seg</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>sstr</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>nsegmax</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int *&#160;</td>
+          <td class="paramname"><em>nseg</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double *&#160;</td>
+          <td class="paramname"><em>work</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p >Find intersection curve of two surfaces.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">bvh1</td><td>an initialised ::ssi_bvh_t; </td></tr>
+    <tr><td class="paramname">bvh2</td><td>an initialised ::ssi_bvh_t; </td></tr>
+    <tr><td class="paramname">c</td><td>on exit contains points on intersection curve; </td></tr>
+    <tr><td class="paramname">cstr</td><td>data stride in <em>c</em> (must be at least 4); </td></tr>
+    <tr><td class="paramname">ncmax</td><td>maximum number of points in <em>c</em>; </td></tr>
+    <tr><td class="paramname">nc</td><td>on exit, number of points in <em>c</em>; </td></tr>
+    <tr><td class="paramname">tol</td><td>convergence tolerance for intersection; </td></tr>
+    <tr><td class="paramname">seg</td><td>list of segments on intersection curve(s); </td></tr>
+    <tr><td class="paramname">sstr</td><td>data stride in <em>s</em> (must be at least 2); </td></tr>
+    <tr><td class="paramname">nsegmax</td><td>maximum number of segments in <em>seg</em>; </td></tr>
+    <tr><td class="paramname">nseg</td><td>on exit, number of segments in <em>seg</em>; </td></tr>
+    <tr><td class="paramname">work</td><td>workspace, at least 27 elements.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>0 on success, 1 if maximum number of points is reached, 2 if maximum number of segments is reached. </dd></dl>
+
+<p class="reference">References <a class="el" href="group__functions.html#ga5135e4948bd49523c1f073a4d01aa6f7">ssi_surface_surface_intersection_points()</a>.</p>
+
+</div>
+</div>
+<a id="ga5135e4948bd49523c1f073a4d01aa6f7" name="ga5135e4948bd49523c1f073a4d01aa6f7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga5135e4948bd49523c1f073a4d01aa6f7">&#9670;&nbsp;</a></span>ssi_surface_surface_intersection_points()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int ssi_surface_surface_intersection_points </td>
           <td>(</td>
           <td class="paramtype">ssi_bvh_t *&#160;</td>
           <td class="paramname"><em>bvh1</em>, </td>
@@ -970,11 +1061,11 @@ $(function() {
       </table>
 </div><div class="memdoc">
 <p >Find points of intersection between two surfaces</p>
-<p >Points are output in <em>c</em> as list of surface parameters <img class="formulaInl" alt="$(u_{1},v_{1},u_{2},v_{2})$" src="form_12.png" width="74" height="14"/> with entry <img class="formulaInl" alt="$i$" src="form_13.png" width="5" height="9"/> at <code>c</code>[i*cstr].</p>
+<p >Points are output in <em>c</em> as list of surface parameters <img class="formulaInl" alt="$(u_{1},v_{1},u_{2},v_{2})$" src="form_12.png" width="74" height="14"/> with entry <img class="formulaInl" alt="$i$" src="form_13.png" width="5" height="9"/> at <code>c</code>[i*cstr]. Coordinates <img class="formulaInl" alt="$(u_{1},v_{1})$" src="form_14.png" width="39" height="14"/> lie on grid lines of surface 1, i.e. <img class="formulaInl" alt="$u_{1}=i/n$" src="form_15.png" width="49" height="14"/> or <img class="formulaInl" alt="$v_{1}=j/n$" src="form_16.png" width="49" height="14"/> where <img class="formulaInl" alt="$n=2^{d}$" src="form_17.png" width="38" height="11"/> where <img class="formulaInl" alt="$d$" src="form_18.png" width="6" height="10"/> is refinement depth of <em>bvh1</em>.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">bvh1</td><td>initialised ::ss_bvh_t for first surface; </td></tr>
-    <tr><td class="paramname">bvh2</td><td>initialised ::ss_bvh_t for second surface; </td></tr>
+    <tr><td class="paramname">bvh1</td><td>initialised ::ssi_bvh_t for first surface; </td></tr>
+    <tr><td class="paramname">bvh2</td><td>initialised ::ssi_bvh_t for second surface; </td></tr>
     <tr><td class="paramname">c</td><td>on exit contains list of intersection points in surface parametric spaces; </td></tr>
     <tr><td class="paramname">cstr</td><td>stride between intersection points in <em>c</em> (must be at least four); </td></tr>
     <tr><td class="paramname">nc</td><td>on exit, number of intersection points; </td></tr>
@@ -984,7 +1075,9 @@ $(function() {
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>0 on success. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>0 on success, 1 if *nc &gt;= ncmax. </dd></dl>
+
+<p class="reference">Referenced by <a class="el" href="group__functions.html#ga96965e433f2ecd893e391500d35ec36c">ssi_surface_intersection()</a>.</p>
 
 </div>
 </div>
@@ -1077,7 +1170,7 @@ $(function() {
 </div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>
-Generated on Wed Nov 11 2026 16:34:50 for SSI by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.9.3
+Generated on Tue Dec 15 2026 10:41:33 for SSI by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.9.3
 </small></address>
 </body>
 </html>
