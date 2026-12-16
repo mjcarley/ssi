@@ -43,12 +43,6 @@ $(function() {
 </div><!--header-->
 <div class="contents">
 <table class="memberdecls">
-<tr class="memitem:ga29a112f8ad9cbd4a79b6821a9c9d5a1c"><td class="memItemLeft" align="right" valign="top">ssi_crawl_workspace_t *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga29a112f8ad9cbd4a79b6821a9c9d5a1c">ssi_crawl_workspace_alloc</a> (int nvmax, int nemax)</td></tr>
-<tr class="separator:ga29a112f8ad9cbd4a79b6821a9c9d5a1c"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:gadd55574cec39503d3a47aa5facb3ce59"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#gadd55574cec39503d3a47aa5facb3ce59">ssi_crawl_init</a> (double *v, int vstr, int nv, ssi_crawl_workspace_t *w)</td></tr>
-<tr class="separator:gadd55574cec39503d3a47aa5facb3ce59"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:gaff78c41b4c15592c4e079aeded215d0f"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#gaff78c41b4c15592c4e079aeded215d0f">ssi_crawl</a> (ssi_crawl_workspace_t *w, int *p, int *np)</td></tr>
-<tr class="separator:gaff78c41b4c15592c4e079aeded215d0f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga7d2940d26a567f6e735afdfea67dbdb4"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga7d2940d26a567f6e735afdfea67dbdb4">ssi_mapping_linear</a> (double u, double *du, void *data)</td></tr>
 <tr class="separator:ga7d2940d26a567f6e735afdfea67dbdb4"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga6948f55a83d1d9863fea135d87165a07"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__functions.html#ga6948f55a83d1d9863fea135d87165a07">ssi_mapping_cosine</a> (double u, double *du, void *data)</td></tr>
@@ -561,138 +555,6 @@ $(function() {
 
 </div>
 </div>
-<a id="gaff78c41b4c15592c4e079aeded215d0f" name="gaff78c41b4c15592c4e079aeded215d0f"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#gaff78c41b4c15592c4e079aeded215d0f">&#9670;&nbsp;</a></span>ssi_crawl()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">int ssi_crawl </td>
-          <td>(</td>
-          <td class="paramtype">ssi_crawl_workspace_t *&#160;</td>
-          <td class="paramname"><em>w</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int *&#160;</td>
-          <td class="paramname"><em>p</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int *&#160;</td>
-          <td class="paramname"><em>np</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p >Reconstruct a curve using the crawl algorithm of Parakkat and Muthuganapathy, Crawl through neighbors: a simple curve reconstruction algorithm, Eurographics Symposium on Geometry Processing 2016, <a href="https://dx.doi.org/10.1111/cgf.12974">https://dx.doi.org/10.1111/cgf.12974</a></p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">w</td><td>initialised workspace; </td></tr>
-    <tr><td class="paramname">p</td><td>on exit contains list of indices of points on reconstructed curve; </td></tr>
-    <tr><td class="paramname">np</td><td>on exit, number of points on curve in <em>p</em>.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>0 on success. </dd></dl>
-
-</div>
-</div>
-<a id="gadd55574cec39503d3a47aa5facb3ce59" name="gadd55574cec39503d3a47aa5facb3ce59"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#gadd55574cec39503d3a47aa5facb3ce59">&#9670;&nbsp;</a></span>ssi_crawl_init()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">int ssi_crawl_init </td>
-          <td>(</td>
-          <td class="paramtype">double *&#160;</td>
-          <td class="paramname"><em>v</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>vstr</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>nv</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">ssi_crawl_workspace_t *&#160;</td>
-          <td class="paramname"><em>w</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p >Initialise a crawl workspace with list of vertices</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">v</td><td>list of vertices; </td></tr>
-    <tr><td class="paramname">vstr</td><td>stride of data in <em>v</em> (must be at least two); </td></tr>
-    <tr><td class="paramname">nv</td><td>number of vertices; </td></tr>
-    <tr><td class="paramname">w</td><td>workspace to initialise.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>0 on success. </dd></dl>
-
-</div>
-</div>
-<a id="ga29a112f8ad9cbd4a79b6821a9c9d5a1c" name="ga29a112f8ad9cbd4a79b6821a9c9d5a1c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ga29a112f8ad9cbd4a79b6821a9c9d5a1c">&#9670;&nbsp;</a></span>ssi_crawl_workspace_alloc()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">ssi_crawl_workspace_t * ssi_crawl_workspace_alloc </td>
-          <td>(</td>
-          <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>nvmax</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>nemax</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-<p >Allocate a workspace for crawling on intersection curves</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">nvmax</td><td>maximum number of vertices on a curve; </td></tr>
-    <tr><td class="paramname">nemax</td><td>maximum number of edgees on a curve;</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>newly allocated ::ssi_crawl_workspace_t </dd></dl>
-
-</div>
-</div>
 <a id="ga6948f55a83d1d9863fea135d87165a07" name="ga6948f55a83d1d9863fea135d87165a07"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ga6948f55a83d1d9863fea135d87165a07">&#9670;&nbsp;</a></span>ssi_mapping_cosine()</h2>
 
@@ -728,6 +590,7 @@ $(function() {
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">u</td><td>input parameter <img class="formulaInl" alt="$0\leq u \leq 1$" src="form_1.png" width="54" height="11"/>; </td></tr>
+    <tr><td class="paramname">du</td><td>if not NULL, contains derivative <img class="formulaInl" alt="$\partial u'/\partial u$" src="form_26.png" width="39" height="14"/> of mapping on exit; </td></tr>
     <tr><td class="paramname">data</td><td>not used, can be NULL.</td></tr>
   </table>
   </dd>
@@ -771,7 +634,7 @@ $(function() {
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">u</td><td>input parameter <img class="formulaInl" alt="$0\leq u \leq 1$" src="form_1.png" width="54" height="11"/>; </td></tr>
-    <tr><td class="paramname">du</td><td>if not NULL, contains derivative of mapping on exit; </td></tr>
+    <tr><td class="paramname">du</td><td>if not NULL, contains derivative <img class="formulaInl" alt="$\partial u'/\partial u$" src="form_26.png" width="39" height="14"/> of mapping on exit; </td></tr>
     <tr><td class="paramname">data</td><td>pointer to double array of <img class="formulaInl" alt="$[u_{\min}, u_{\max}]$" src="form_2.png" width="61" height="14"/></td></tr>
   </table>
   </dd>
@@ -817,6 +680,7 @@ $(function() {
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">u</td><td>input parameter <img class="formulaInl" alt="$0\leq u \leq 1$" src="form_1.png" width="54" height="11"/>; </td></tr>
+    <tr><td class="paramname">du</td><td>if not NULL, contains derivative <img class="formulaInl" alt="$\partial u'/\partial u$" src="form_26.png" width="39" height="14"/> of mapping on exit; </td></tr>
     <tr><td class="paramname">data</td><td>not used, can be NULL.</td></tr>
   </table>
   </dd>
@@ -1170,7 +1034,7 @@ $(function() {
 </div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>
-Generated on Tue Dec 15 2026 10:41:33 for SSI by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.9.3
+Generated on Wed Dec 16 2026 08:54:44 for SSI by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.9.3
 </small></address>
 </body>
 </html>

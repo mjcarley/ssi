@@ -41,7 +41,8 @@ static void swap_double_array(double *a, double *b, int n)
  * Linear mapping of coordinate, \f$u'=u_{\min}+(u_{\max}-u_{\min})u\f$
  * 
  * @param u input parameter \f$0\leq u \leq 1\f$;
- * @param du if not NULL, contains derivative of mapping on exit;
+ * @param du if not NULL, contains derivative \f$\partial u'/\partial u\f$ 
+ * of mapping on exit;
  * @param data pointer to double array of \f$[u_{\min}, u_{\max}]\f$
  * 
  * @return mapped coordinate \f$u'\f$.
@@ -67,6 +68,8 @@ double ssi_mapping_linear(double u, double *du, void *data)
  * \f$\theta=\pi(1+u)\f$
  * 
  * @param u input parameter \f$0\leq u \leq 1\f$;
+ * @param du if not NULL, contains derivative \f$\partial u'/\partial u\f$ 
+ * of mapping on exit;
  * @param data not used, can be NULL.
  * 
  * @return mapped coordinate \f$u'\f$.
@@ -94,6 +97,8 @@ double ssi_mapping_cosine(double u, double *du, void *data)
  * \f$\theta=2\pi(u-1/2)\f$, 
  * 
  * @param u input parameter \f$0\leq u \leq 1\f$;
+ * @param du if not NULL, contains derivative \f$\partial u'/\partial u\f$ 
+ * of mapping on exit;
  * @param data not used, can be NULL.
  * 
  * @return mapped coordinate \f$u'\f$.

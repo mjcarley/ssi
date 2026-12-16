@@ -23,3 +23,5 @@
 \_form#22=36x14:$\mathbf{x}(u,v)$
 \_form#23=35x14:$\partial \mathbf{x}/\partial u$
 \_form#24=35x14:$\partial \mathbf{x}/\partial v$
+\_form#25=33x10:$\partial u'\partial u$
+\_form#26=39x14:$\partial u'/\partial u$
