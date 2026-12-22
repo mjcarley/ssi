@@ -289,6 +289,7 @@ int order_segments(int *seg, int sstr, int nseg, int *ef, int *nfree)
   int i, j, ns ;
   
   ns = 0 ;
+  if ( nseg == 0 ) return 0 ;
   if ( nfree != 0 ) {
     j = point_in_segment(seg, sstr, nseg, ef[0]) ;
     swap_int(&(seg[0*sstr]), &(seg[j*sstr]), sstr) ;
@@ -310,14 +311,15 @@ int order_segments(int *seg, int sstr, int nseg, int *ef, int *nfree)
 	break ;
       }
     }
-    if ( j == nseg ) break ;
+    if ( j == nseg )
+      break ;
   }
 
   /*check if last segment is open*/
   for ( i = 0 ; i < (*nfree) ; i ++ ) {
     if ( (ef[i] == seg[(ns-1)*sstr+0]) || (ef[i] == seg[(ns-1)*sstr+1]) ) {
       ef[i] = ef[(*nfree)-1] ; (*nfree) -- ;
-    }	 
+    }
   }
   
   return ns ;
@@ -423,14 +425,19 @@ int main(int argc, char **argv)
 			   seg, sstr, nsegmax, &nseg, work) ;
   
   ssi_path_free_ends(nc, seg, sstr, nseg, ef, &nfree) ;
+  /* fprintf(stderr, "free ends:\n") ; */
+  /* for ( i = 0 ; i < nfree ; i ++ ) { */
+  /*   fprintf(stderr, "%d\n", ef[i]) ; */
+  /* } */
 
   i = 0 ;
-  int j ;
-  for ( j = 0 ; j < 4; j ++ ) {
+  int j, ns ;
+  ns = 1 ;
+  while ( ns != 0 ) {
     fprintf(stderr, "%d\n", i) ;
-    i += order_segments(&(seg[i*sstr]), sstr, nseg-i, ef, &nfree) ;
+    ns = order_segments(&(seg[i*sstr]), sstr, nseg-i, ef, &nfree) ;
+    i += ns ;
   }
-  fprintf(stderr, "%d\n", i) ;
   
   ssi_path_free_ends(nc, seg, sstr, nseg, ef, &nfree) ;
 

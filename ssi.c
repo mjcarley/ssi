@@ -756,6 +756,20 @@ static int find_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
   return refine_intersection(bvh1, bvh2, n, tol, fix, uvst, work) ;
 }
 
+int ssi_point_in_list(double *p, int pstr, int np, double *x)
+
+{
+  int i ;
+
+  for ( i = 0 ; i < np ; i ++ ) {
+    if ( ( p[i*pstr+0] == x[0] ) &&
+	 ( p[i*pstr+1] == x[1] ) &&
+	 ( p[i*pstr+2] == x[2] ) &&
+	 ( p[i*pstr+3] == x[3] ) ) return i ;
+  }
+  
+  return -1 ;
+}
 
 /** 
  * Find points of intersection between two surfaces
@@ -800,9 +814,13 @@ int ssi_surface_surface_intersection_points(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
     for ( j = 1 ; j < n ; j ++ ) {
       (*nc) += find_intersection(bvh1, bvh2, n, i+0, j+0, i+0, j+1,
 				 tol, 0, &(c[(*nc)*cstr]), work) ;
+      if ( ssi_point_in_list(c, cstr, (*nc)-1, &(c[((*nc)-1)*cstr])) != -1 )
+	(*nc) -- ;
       if ( (*nc) >= ncmax ) return 1 ;
       (*nc) += find_intersection(bvh1, bvh2, n, i+0, j+0, i+1, j+0,
 				 tol, 1, &(c[(*nc)*cstr]), work) ;
+      if ( ssi_point_in_list(c, cstr, (*nc)-1, &(c[((*nc)-1)*cstr])) != -1 )
+	(*nc) -- ;
       if ( (*nc) >= ncmax ) return 1 ;
     }
   }
@@ -811,9 +829,13 @@ int ssi_surface_surface_intersection_points(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
     for ( j = 0 ; j <= n ; j += n ) {
       (*nc) += find_intersection(bvh1, bvh2, n, j+0, i+0, j+0, i+1,
 				 tol, 0, &(c[(*nc)*cstr]), work) ;
+      if ( ssi_point_in_list(c, cstr, (*nc)-1, &(c[((*nc)-1)*cstr])) != -1 )
+	(*nc) -- ;
       if ( (*nc) >= ncmax ) return 1 ;
       (*nc) += find_intersection(bvh1, bvh2, n, i+0, j+0, i+1, j+0,
 				 tol, 1, &(c[(*nc)*cstr]), work) ;
+      if ( ssi_point_in_list(c, cstr, (*nc)-1, &(c[((*nc)-1)*cstr])) != -1 )
+	(*nc) -- ;
       if ( (*nc) >= ncmax ) return 1 ;
     }
   }
