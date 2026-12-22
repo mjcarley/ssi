@@ -1,0 +1,6 @@
+* add examples and a test script to run them;
+
+* export in graphical format(s), e.g. MetaPost or Asymptote;
+
+* generate ordered list of segments/points;
+

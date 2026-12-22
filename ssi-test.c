@@ -241,6 +241,88 @@ static void list_surfaces(void)
 /*   return 0 ; */
 /* } */
 
+/* int compare_segments(const void *a, const void *b, void *data) */
+
+/* { */
+
+/*   return 0 ; */
+/* } */
+
+void swap_int(int *a, int *b, int n)
+
+{
+  int i, tmp ;
+
+  for ( i = 0 ; i < n ; i ++ ) {
+    tmp = a[i] ; a[i] = b[i] ; b[i] = tmp ;
+  }
+  
+  return ;
+}
+
+int segments_connected(int *s1, int *s2)
+
+{
+  if ( s1[0] == s2[0] ||
+       s1[0] == s2[1] ||
+       s1[1] == s2[0] ||
+       s1[1] == s2[1] ) return 1 ;
+  
+  return 0 ;
+}
+
+int point_in_segment(int *seg, int sstr, int nseg, int p)
+
+{
+  int i ;
+
+  for ( i = 0 ; i < nseg ; i ++ ) {
+    if ( (seg[sstr*i+0] == p) || (seg[sstr*i+1] == p) ) return i ;
+  }
+  
+  return -1 ;
+}
+
+int order_segments(int *seg, int sstr, int nseg, int *ef, int *nfree)
+
+{
+  int i, j, ns ;
+  
+  ns = 0 ;
+  if ( nfree != 0 ) {
+    j = point_in_segment(seg, sstr, nseg, ef[0]) ;
+    swap_int(&(seg[0*sstr]), &(seg[j*sstr]), sstr) ;
+    if ( seg[1] == ef[0] ) {
+      swap_int(&(seg[0]), &(seg[1]), 1) ;
+    }
+    ef[0] = ef[(*nfree)-1] ; (*nfree) -- ;
+    ns ++ ;
+  }
+
+  for ( i = 0 ; i < nseg - 1 ; i ++ ) {
+    for ( j = i + 1 ; j < nseg ; j ++ ) {
+      if ( segments_connected(&(seg[i*sstr]), &(seg[j*sstr])) ) {
+	swap_int(&(seg[(i+1)*sstr]), &(seg[j*sstr]), sstr) ;
+	if ( seg[i*sstr+1] == seg[(i+1)*sstr+1] ) {
+	  swap_int(&(seg[(i+1)*sstr+0]), &(seg[(i+1)*sstr+1]), 1) ;
+	}
+	ns ++ ;
+	break ;
+      }
+    }
+    if ( j == nseg ) break ;
+  }
+
+  /*check if last segment is open*/
+  for ( i = 0 ; i < (*nfree) ; i ++ ) {
+    if ( (ef[i] == seg[(ns-1)*sstr+0]) || (ef[i] == seg[(ns-1)*sstr+1]) ) {
+      ef[i] = ef[(*nfree)-1] ; (*nfree) -- ;
+    }	 
+  }
+  
+  return ns ;
+}
+
 int main(int argc, char **argv)
 
 {
@@ -342,6 +424,16 @@ int main(int argc, char **argv)
   
   ssi_path_free_ends(nc, seg, sstr, nseg, ef, &nfree) ;
 
+  i = 0 ;
+  int j ;
+  for ( j = 0 ; j < 4; j ++ ) {
+    fprintf(stderr, "%d\n", i) ;
+    i += order_segments(&(seg[i*sstr]), sstr, nseg-i, ef, &nfree) ;
+  }
+  fprintf(stderr, "%d\n", i) ;
+  
+  ssi_path_free_ends(nc, seg, sstr, nseg, ef, &nfree) ;
+
   fprintf(stderr, "free ends:\n") ;
   for ( i = 0 ; i < nfree ; i ++ ) {
     fprintf(stderr, "%d\n", ef[i]) ;
@@ -362,7 +454,9 @@ int main(int argc, char **argv)
   }
   
   fclose(output) ;
-
+  
+  /* qsort_r(seg, nseg, sstr*sizeof(int), compare_segments, NULL) ; */
+  
   output = fopen("segments.dat", "w") ;
   ssi_curve_write_segments(output, seg, sstr, nseg) ;
   fclose(output) ;

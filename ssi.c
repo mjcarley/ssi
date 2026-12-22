@@ -796,7 +796,7 @@ int ssi_surface_surface_intersection_points(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
 
   n = (1 << ssi_bvh_depth(bvh1)) ;
 
-  for ( i = 1 ; i < n ; i ++ ) {
+  for ( i = 0 ; i < n ; i ++ ) {
     for ( j = 1 ; j < n ; j ++ ) {
       (*nc) += find_intersection(bvh1, bvh2, n, i+0, j+0, i+0, j+1,
 				 tol, 0, &(c[(*nc)*cstr]), work) ;
@@ -1043,6 +1043,7 @@ static void points_in_box(double *c, int cstr, int nc, int nb, int i, int j,
 
   for ( k = 0 ; k < nc ; k ++ ) {
     nu = c[k*cstr+0]*nb ; nv = c[k*cstr+1]*nb ;
+    /* nu = c[k*cstr+2]*nb ; nv = c[k*cstr+3]*nb ; */
     if ( (nu >= i) && (nu <= i+1) && (nv >= j) && (nv <= j+1) ) {
       box[(*nbox)] = k ; (*nbox) ++ ;
     }
@@ -1142,7 +1143,7 @@ int ssi_surface_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
   int nd, nb, i, r ;
 
   *nc = 0 ;
-  r =ssi_surface_surface_intersection_points(bvh1, bvh2, c, cstr, nc, ncmax,
+  r = ssi_surface_surface_intersection_points(bvh1, bvh2, c, cstr, nc, ncmax,
 					     tol, work) ;
   if ( r != 0 ) return 1 ;
   nd = *nc ;
@@ -1157,6 +1158,7 @@ int ssi_surface_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
   *nseg = 0 ; nb = 1 << ssi_bvh_depth(bvh1) ;
   r = ssi_points_segments(c, cstr, nd, nb, M_SQRT2/nb,
 			  seg, sstr, nsegmax, nseg) ;
+  /* return 0 ; */
   if ( r != 0 ) return 2 ;
 
   for ( i = nd ; i < *nc ; i ++ ) {
