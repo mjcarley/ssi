@@ -9,6 +9,13 @@
 
 #include "ssi.h"
 
+/*debugging macros: define to switch on tracing of actions as required*/
+
+/*when finding intersection points using
+  ssi_surface_surface_intersection_points, output the midpoint of each
+  edge checked to stdout and exit at the end of the function*/
+/* #define SSI_DEBUG_EDGE_CHECK */
+
 typedef int (* ssi_rks_func_t)(double t, double *f, double *df,
 				int n, void *data) ;
 
@@ -704,6 +711,10 @@ static int ray_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
   x1 = &(bvh1->x[(i1*(n+1)+j1)*3]) ;
   ssi_vector_diff(r,x1,x0) ;
 
+#ifdef SSI_DEBUG_EDGE_CHECK
+  fprintf(stdout, "%lg %lg\n", (double)(i0+i1)*0.5, (double)(j0+j1)*0.5) ;
+#endif /*SSI_DEBUG_EDGE_CHECK*/
+  
   if ( ssi_bvh_ray_intersection(bvh2, x0, r, 0, 1, uv, 3) ) {
     uvst[2] = uv[0] ;
     uvst[3] = uv[1] ;
@@ -810,56 +821,33 @@ int ssi_surface_surface_intersection_points(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
 
   n = (1 << ssi_bvh_depth(bvh1)) ;
 
-  for ( i = 0 ; i < n ; i ++ ) {
-    for ( j = 1 ; j < n ; j ++ ) {
-      (*nc) += find_intersection(bvh1, bvh2, n, i+0, j+0, i+0, j+1,
-				 tol, 0, &(c[(*nc)*cstr]), work) ;
-      if ( ssi_point_in_list(c, cstr, (*nc)-1, &(c[((*nc)-1)*cstr])) != -1 )
-	(*nc) -- ;
+  for ( j = 0 ; j < n ; j ++ ) {
+    for ( i = 0 ; i < n ; i ++ ) {
+      (*nc) += ( find_intersection(bvh1, bvh2, n, i+0, j+0, i+0, j+1,
+				   tol, 0, &(c[(*nc)*cstr]), work) &&
+		 (ssi_point_in_list(c, cstr, (*nc), &(c[(*nc)*cstr])) == -1) ) ;
       if ( (*nc) >= ncmax ) return 1 ;
-      (*nc) += find_intersection(bvh1, bvh2, n, i+0, j+0, i+1, j+0,
-				 tol, 1, &(c[(*nc)*cstr]), work) ;
-      if ( ssi_point_in_list(c, cstr, (*nc)-1, &(c[((*nc)-1)*cstr])) != -1 )
-	(*nc) -- ;
+      (*nc) += ( find_intersection(bvh1, bvh2, n, i+0, j+0, i+1, j+0,
+				   tol, 1, &(c[(*nc)*cstr]), work) &&
+		 (ssi_point_in_list(c, cstr, (*nc), &(c[(*nc)*cstr])) == -1) ) ;
       if ( (*nc) >= ncmax ) return 1 ;
     }
+    (*nc) += ( find_intersection(bvh1, bvh2, n, i+0, j+0, i+0, j+1,
+				 tol, 0, &(c[(*nc)*cstr]), work) &&
+	       (ssi_point_in_list(c, cstr, (*nc), &(c[(*nc)*cstr])) == -1) ) ;
+    if ( (*nc) >= ncmax ) return 1 ;
+    (*nc) += ( find_intersection(bvh1, bvh2, n, j+0, i+0, j+1, i+0,
+				 tol, 1, &(c[(*nc)*cstr]), work) &&
+	       (ssi_point_in_list(c, cstr, (*nc), &(c[(*nc)*cstr])) == -1) ) ;
+    if ( (*nc) >= ncmax ) return 1 ;
   }
 
-  for ( i = 0 ; i < n ; i ++ ) {
-    for ( j = 0 ; j <= n ; j += n ) {
-      (*nc) += find_intersection(bvh1, bvh2, n, j+0, i+0, j+0, i+1,
-				 tol, 0, &(c[(*nc)*cstr]), work) ;
-      if ( ssi_point_in_list(c, cstr, (*nc)-1, &(c[((*nc)-1)*cstr])) != -1 )
-	(*nc) -- ;
-      if ( (*nc) >= ncmax ) return 1 ;
-      (*nc) += find_intersection(bvh1, bvh2, n, i+0, j+0, i+1, j+0,
-				 tol, 1, &(c[(*nc)*cstr]), work) ;
-      if ( ssi_point_in_list(c, cstr, (*nc)-1, &(c[((*nc)-1)*cstr])) != -1 )
-	(*nc) -- ;
-      if ( (*nc) >= ncmax ) return 1 ;
-    }
-  }
-
+#ifdef SSI_DEBUG_EDGE_CHECK
+  exit(0) ;
+#endif /*SSI_DEBUG_EDGE_CHECK*/
+  
   return 0 ;
 }
-
-/* static void uv_midpoint(double *uv1, double *uv2, double *uv, int *fix) */
-
-/* { */
-/*   int i ; */
-/*   double dmax ; */
-
-/*   dmax = 0 ; */
-/*   for ( i = 0 ; i < 4 ; i ++ ) { */
-/*     uv[i] = 0.5*(uv1[i] + uv2[i]) ; */
-/*     if ( ABS(uv1[i] - uv2[i]) > dmax ) { */
-/*       dmax = ABS(uv1[i] - uv2[i]) ; */
-/*       *fix = i ; */
-/*     } */
-/*   } */
-  
-/*   return ; */
-/* } */
 
 double ssi_bvh_u_global(ssi_bvh_t *bvh, double ul)
 
