@@ -23,7 +23,8 @@ examples
 *.log
 *.node
 *.safe
-
+*.asy
+*.eps
 # autotools
 
 autom4te.cache
