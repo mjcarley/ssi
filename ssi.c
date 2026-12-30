@@ -31,6 +31,18 @@ double *ssi_rks_butcher_tableau(int *s) ;
  * 
  */
 
+static void swap_int(int *a, int *b, int n)
+
+{
+  int i, tmp ;
+
+  for ( i = 0 ; i < n ; i ++ ) {
+    tmp = a[i] ; a[i] = b[i] ; b[i] = tmp ;
+  }
+  
+  return ;
+}
+
 static void swap_double_array(double *a, double *b, int n)
 
 {
@@ -247,7 +259,8 @@ int ssi_bvh_write_grid(FILE *f, ssi_bvh_t *bvh)
 }
 
 /** 
- * Write a surface grid to file.
+ * Write a surface grid to file. The grid may be part of the whole
+ * surface.
  * 
  * @param f FILE pointer to which to write surface;
  * @param sfunc surface function to be evaluated;
@@ -443,7 +456,7 @@ int ssi_bvh_write_bboxes(FILE *f, ssi_bvh_t *bvh, int level)
  * @param orig origin of ray
  * @param invr inverse of ray directions \f$(1/r_{1},1/r_{2},1/r_{3}\f$; 
  * @param rtmin minimum value of ray parameter for intersection;
- * @param rtmax maximum value of ray parameter for intersection;
+ * @param rtmax maximum value of ray parameter for intersection.
  * 
  * @return 0 if no intersection, 1 otherwise.
  */
@@ -757,6 +770,7 @@ static int find_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
  *             (u1,v1,u2,v2); (u1,v1) will lie on a grid line of bvh1,
  *             i.e. u1 or v1 will be equal to an integer multiple of 1/n;
  *
+ * return 0 if no intersection found to tolerance tol, 1 otherwise.
  */
   
 {
@@ -766,6 +780,18 @@ static int find_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
 
   return refine_intersection(bvh1, bvh2, n, tol, fix, uvst, work) ;
 }
+
+/** 
+ * Find point in a list (mainly for finding duplicate points)
+ * 
+ * @param p list of points;
+ * @param pstr data stride in \a p (much be at least four);
+ * @param np number of points in \a p;
+ * @param x point to be found in \a p.
+ * 
+ * @return index of point in \a p for which all four coordinates match
+ * \a x, -1 if no duplicate is found.
+ */
 
 int ssi_point_in_list(double *p, int pstr, int np, double *x)
 
@@ -849,6 +875,17 @@ int ssi_surface_surface_intersection_points(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
   return 0 ;
 }
 
+/** 
+ * Find \f$u\f$ in global parameter space from local coordinate
+ * \f$0\leq u\leq 1\f$. 
+ * 
+ * @param bvh ::ssi_bvh_t;
+ * @param ul local coordinate on \a bvh \f$0\leq u\leq 1\f$.
+ * 
+ * @return coordinate on parametric surface mapped using appropriate
+ * ::ssi_mapping_func_t on \a bvh.
+ */
+
 double ssi_bvh_u_global(ssi_bvh_t *bvh, double ul)
 
 {
@@ -865,6 +902,17 @@ double ssi_bvh_u_global(ssi_bvh_t *bvh, double ul)
 
   return ug ;
 }
+
+/** 
+ * Find \f$v\f$ in global parameter space from local coordinate
+ * \f$0\leq v\leq 1\f$. 
+ * 
+ * @param bvh ::ssi_bvh_t;
+ * @param vl local coordinate on \a bvh \f$0\leq v\leq 1\f$.
+ * 
+ * @return coordinate on parametric surface mapped using appropriate
+ * ::ssi_mapping_func_t on \a bvh.
+ */
 
 double ssi_bvh_v_global(ssi_bvh_t *bvh, double vl)
 
@@ -883,6 +931,15 @@ double ssi_bvh_v_global(ssi_bvh_t *bvh, double vl)
   return vg ;
 }
 
+/** 
+ * Check if point is boundary
+ * 
+ * @param v four-vector of coordinates on two parametric surface.
+ * 
+ * @return 1 if \a v lies on a boundary of first surface, 2 if on
+ * boundary of second surface, 0 otherwise.
+ */
+
 int ssi_point_is_boundary(double *v)
 
 {
@@ -891,6 +948,17 @@ int ssi_point_is_boundary(double *v)
   
   return 0 ;
 }
+
+/** 
+ * Write a list of segments to file, two indices per line.
+ * 
+ * @param f ouput file stream;
+ * @param s list of segments;
+ * @param sstr data stride in \a s;
+ * @param ns number of segments in \a s.
+ * 
+ * @return 0 on success.
+ */
 
 int ssi_curve_write_segments(FILE *f, int *s, int sstr, int ns)
 
@@ -1020,6 +1088,23 @@ static void segment_point_distance(double *x1, double *x2, double *x,
   return ;
 }
 
+/** 
+ * Find the segment on a curve closest to a given point.
+ * 
+ * @param c list of points on curve;
+ * @param cstr data stride in \a c;
+ * @param seg list of segments on curve;
+ * @param sstr data stride in \a seg;
+ * @param nseg number of segments;
+ * @param x four-coordinate point;
+ * @param smin on exit index of closest segment;
+ * @param tmin on exit coordinate of closest point on segment 
+ * (\f$0\leq t \leq 1\f$); 
+ * @param r2min on exit square of distance to closest point on segment. 
+ * 
+ * @return 0 on success.
+ */
+
 int ssi_curve_nearest_segment(double *c, int cstr,
 			      int *seg, int sstr, int nseg,
 			      double *x,
@@ -1053,7 +1138,6 @@ static void points_in_box(double *c, int cstr, int nc, int nb, int i, int j,
 
   for ( k = 0 ; k < nc ; k ++ ) {
     nu = c[k*cstr+0]*nb ; nv = c[k*cstr+1]*nb ;
-    /* nu = c[k*cstr+2]*nb ; nv = c[k*cstr+3]*nb ; */
     if ( (nu >= i) && (nu <= i+1) && (nv >= j) && (nv <= j+1) ) {
       box[(*nbox)] = k ; (*nbox) ++ ;
     }
@@ -1063,6 +1147,22 @@ static void points_in_box(double *c, int cstr, int nc, int nb, int i, int j,
   
   return ;
 }
+
+/** 
+ * Join points with segments to generate connected curve
+ * 
+ * @param p list of points;
+ * @param pstr data stride in \a p;
+ * @param np number of points in \a p;
+ * @param nb number of boxes on grid to check;
+ * @param l2max square of maximum permitted segment length;
+ * @param seg on exit list of segments;
+ * @param sstr data strides in \a seg;
+ * @param nsegmax maximum number of segments in \a seg;
+ * @param nseg on exit number of segments.
+ * 
+ * @return 0 on success, 1 if nseg >= nsegmax.
+ */
 
 int ssi_points_segments(double *p, int pstr, int np, int nb, double l2max, 
 			int *seg, int sstr, int nsegmax, int *nseg)
@@ -1152,26 +1252,28 @@ int ssi_surface_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
 {
   int nd, nb, i, r ;
 
-  *nc = 0 ;
+  (*nc) = 0 ;
   r = ssi_surface_surface_intersection_points(bvh1, bvh2, c, cstr, nc, ncmax,
 					     tol, work) ;
   if ( r != 0 ) return 1 ;
-  nd = *nc ;
+  nd = (*nc) ;
   r = ssi_surface_surface_intersection_points(bvh2, bvh1, c, cstr, nc, ncmax,
 					      tol, work) ;
   if ( r != 0 ) return 1 ;
-  
-  for ( i = nd ; i < *nc ; i ++ ) {
+
+  /*coordinates in second part of list of intersection points are
+    swapped*/
+  for ( i = nd ; i < (*nc) ; i ++ ) {
     swap_double_array(&(c[cstr*i+0]), &(c[cstr*i+2]), 2) ;
   }
   
   *nseg = 0 ; nb = 1 << ssi_bvh_depth(bvh1) ;
-  r = ssi_points_segments(c, cstr, nd, nb, M_SQRT2/nb,
+  r = ssi_points_segments(c, cstr, nd, nb, 2.0/nb,
 			  seg, sstr, nsegmax, nseg) ;
-  /* return 0 ; */
+
   if ( r != 0 ) return 2 ;
 
-  for ( i = nd ; i < *nc ; i ++ ) {
+  for ( i = nd ; i < (*nc) ; i ++ ) {
     if ( ssi_segments_add_point(c, cstr, seg, sstr, nsegmax, nseg,
 				&(c[i*cstr]), i) != 0 ) return 2 ;
   }
@@ -1211,6 +1313,164 @@ int ssi_path_free_ends(int np, int *s, int sstr, int ns, int *f, int *nf)
     }
   }
 
+  return 0 ;
+}
+
+/** 
+ * Write an intersection path (or any other path) to output in a
+ * general format.
+ *
+ * For example, to write a path to an Asymptote file:
+ *
+ * \verbatim
+ssi_bvh_path_fprintf(output, bvh1, c, cstr, seg, sstr, nseg, "p = ", "(%lg,%lg,%lg)", "--(%lg,%lg,%lg)", "--(%lg,%lg,%lg) ;\n") ;
+ \endverbatim
+ * 
+ * Points are evaluated on the BVH surface supplied using coordinates
+ * in the point list \a p. Points evaluated are given by the first
+ * index in each segment in the list \a seg, followed by the last
+ * point in the final segment in the list.
+ * 
+ * @param f output FILE;
+ * @param bvh ::ssi_bvh_t whose surface is to be evaluated;
+ * @param p points on \a bvh in \f$(u,v\f$) parametric space;
+ * @param pstr data stride in \a p;
+ * @param seg ordered list of segments on path; 
+ * @param sstr data stride in seg;
+ * @param nseg number of segments; 
+ * @param init initialisation string to write to output;
+ * @param first format string to write first point;
+ * @param path format string to write intermediate points;
+ * @param last format string to write last point on path.
+ * 
+ * @return 0 on success.
+ */
+
+int ssi_bvh_path_fprintf(FILE *f, ssi_bvh_t *bvh, double *p, int pstr,
+			 int *seg, int sstr, int nseg,
+			 char *init, char *first, char *path, char *last)
+
+{
+  int i ;
+  double x[3] ;
+  
+  fprintf(f, init) ;
+
+  i = 0 ;
+  ssi_bvh_point_eval(bvh, p[seg[i*sstr+0]*pstr+0], p[seg[i*sstr+0]*pstr+1], x,
+		     NULL, NULL) ;
+  fprintf(f, first, x[0], x[1], x[2]) ;
+  for ( i = 1 ; i < nseg ; i ++ ) {
+    ssi_bvh_point_eval(bvh, p[seg[i*sstr+0]*pstr+0], p[seg[i*sstr+0]*pstr+1], x,
+		       NULL, NULL) ;
+    fprintf(f, path, x[0], x[1], x[2]) ;
+  }
+  i = nseg - 1 ;
+  ssi_bvh_point_eval(bvh, p[seg[i*sstr+1]*pstr+0], p[seg[i*sstr+1]*pstr+1], x,
+		     NULL, NULL) ;
+  fprintf(f, last, x[0], x[1], x[2]) ;
+  
+  return 0 ;
+}
+
+static int segments_connected(int *s1, int *s2)
+
+{
+  if ( s1[0] == s2[0] ||
+       s1[0] == s2[1] ||
+       s1[1] == s2[0] ||
+       s1[1] == s2[1] ) return 1 ;
+  
+  return 0 ;
+}
+
+static int point_in_segment(int *seg, int sstr, int nseg, int p)
+
+{
+  int i ;
+
+  for ( i = 0 ; i < nseg ; i ++ ) {
+    if ( (seg[sstr*i+0] == p) || (seg[sstr*i+1] == p) ) return i ;
+  }
+  
+  return -1 ;
+}
+
+static int order_segments(int *seg, int sstr, int nseg, int *ef, int *nfree)
+
+{
+  int i, j, ns ;
+  
+  ns = 0 ;
+  if ( nseg == 0 ) return 0 ;
+  if ( nfree != 0 ) {
+    j = point_in_segment(seg, sstr, nseg, ef[0]) ;
+    swap_int(&(seg[0*sstr]), &(seg[j*sstr]), sstr) ;
+    if ( seg[1] == ef[0] ) {
+      swap_int(&(seg[0]), &(seg[1]), 1) ;
+    }
+    ef[0] = ef[(*nfree)-1] ; (*nfree) -- ;
+    ns ++ ;
+  }
+
+  for ( i = 0 ; i < nseg - 1 ; i ++ ) {
+    for ( j = i + 1 ; j < nseg ; j ++ ) {
+      if ( segments_connected(&(seg[i*sstr]), &(seg[j*sstr])) ) {
+	swap_int(&(seg[(i+1)*sstr]), &(seg[j*sstr]), sstr) ;
+	if ( seg[i*sstr+1] == seg[(i+1)*sstr+1] ) {
+	  swap_int(&(seg[(i+1)*sstr+0]), &(seg[(i+1)*sstr+1]), 1) ;
+	}
+	ns ++ ;
+	break ;
+      }
+    }
+    if ( j == nseg )
+      break ;
+  }
+
+  /*check if last segment is open*/
+  for ( i = 0 ; i < (*nfree) ; i ++ ) {
+    if ( (ef[i] == seg[(ns-1)*sstr+0]) || (ef[i] == seg[(ns-1)*sstr+1]) ) {
+      ef[i] = ef[(*nfree)-1] ; (*nfree) -- ;
+    }
+  }
+  
+  return ns ;
+}
+
+/** 
+ * Order segments in a list into intersection (sub)paths
+ * 
+ * @param seg list of segments on intersection path(s);
+ * @param sstr data stride in \a seg;
+ * @param nseg number of entries in \a seg;
+ * @param ef indices of points which are free ends;
+ * @param nfree number of free ends in \a ef;
+ * @param paths on exit indices of start points of connected (sub)paths in 
+ * \a seg, which is reordered into connected lists;
+ * @param npth number of paths in \a paths.
+ * 
+ * @return 0 on success.
+ */
+
+int ssi_path_order_segments(int *seg, int sstr, int nseg,
+			    int *ef, int *nfree, int *paths, int *npth)
+
+{
+  int ns ;
+
+  paths[0] = 0 ;
+  *npth = 0 ;
+
+  ns = 1 ;
+  while ( ns != 0 ) {
+    ns = order_segments(&(seg[paths[(*npth)]*sstr]), sstr,
+			nseg-paths[(*npth)], ef, nfree) ;
+    paths[(*npth)+1] = paths[(*npth)] + ns ;
+    (*npth) ++ ;
+  }
+  (*npth) -- ;
+  
   return 0 ;
 }
 

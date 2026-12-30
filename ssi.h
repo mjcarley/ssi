@@ -140,5 +140,10 @@ int ssi_surface_intersection(ssi_bvh_t *bvh1, ssi_bvh_t *bvh2,
 			     int *seg, int sstr, int nsegmax, int *nseg,
 			     double *work) ;
 int ssi_path_free_ends(int np, int *s, int sstr, int ns, int *f, int *nf) ;
+int ssi_bvh_path_fprintf(FILE *f, ssi_bvh_t *bvh, double *p, int pstr,
+			 int *seg, int sstr, int nseg,
+			 char *init, char *first, char *path, char *last) ;
+int ssi_path_order_segments(int *seg, int sstr, int nseg,
+			    int *ef, int *nfree, int *paths, int *npth) ;
 
 #endif /*__SSI_H_INCLUDED__*/

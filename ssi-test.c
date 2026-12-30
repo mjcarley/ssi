@@ -260,77 +260,12 @@ void swap_int(int *a, int *b, int n)
   return ;
 }
 
-int segments_connected(int *s1, int *s2)
-
-{
-  if ( s1[0] == s2[0] ||
-       s1[0] == s2[1] ||
-       s1[1] == s2[0] ||
-       s1[1] == s2[1] ) return 1 ;
-  
-  return 0 ;
-}
-
-int point_in_segment(int *seg, int sstr, int nseg, int p)
-
-{
-  int i ;
-
-  for ( i = 0 ; i < nseg ; i ++ ) {
-    if ( (seg[sstr*i+0] == p) || (seg[sstr*i+1] == p) ) return i ;
-  }
-  
-  return -1 ;
-}
-
-int order_segments(int *seg, int sstr, int nseg, int *ef, int *nfree)
-
-{
-  int i, j, ns ;
-  
-  ns = 0 ;
-  if ( nseg == 0 ) return 0 ;
-  if ( nfree != 0 ) {
-    j = point_in_segment(seg, sstr, nseg, ef[0]) ;
-    swap_int(&(seg[0*sstr]), &(seg[j*sstr]), sstr) ;
-    if ( seg[1] == ef[0] ) {
-      swap_int(&(seg[0]), &(seg[1]), 1) ;
-    }
-    ef[0] = ef[(*nfree)-1] ; (*nfree) -- ;
-    ns ++ ;
-  }
-
-  for ( i = 0 ; i < nseg - 1 ; i ++ ) {
-    for ( j = i + 1 ; j < nseg ; j ++ ) {
-      if ( segments_connected(&(seg[i*sstr]), &(seg[j*sstr])) ) {
-	swap_int(&(seg[(i+1)*sstr]), &(seg[j*sstr]), sstr) ;
-	if ( seg[i*sstr+1] == seg[(i+1)*sstr+1] ) {
-	  swap_int(&(seg[(i+1)*sstr+0]), &(seg[(i+1)*sstr+1]), 1) ;
-	}
-	ns ++ ;
-	break ;
-      }
-    }
-    if ( j == nseg )
-      break ;
-  }
-
-  /*check if last segment is open*/
-  for ( i = 0 ; i < (*nfree) ; i ++ ) {
-    if ( (ef[i] == seg[(ns-1)*sstr+0]) || (ef[i] == seg[(ns-1)*sstr+1]) ) {
-      ef[i] = ef[(*nfree)-1] ; (*nfree) -- ;
-    }
-  }
-  
-  return ns ;
-}
-
 int main(int argc, char **argv)
 
 {
   ssi_bvh_t *bvh1, *bvh2 ;
   int depth1, depth2, i, cstr, nc, ncmax, na ;
-  int seg[8192], nseg, nsegmax, sstr, ef[128], nfree ;
+  int seg[8192], nseg, nsegmax, sstr, ef[128], nfree, paths[128], npth ;
   double del, u1, v1, u2, v2, c1[8], c2[8] ;
   double *c, x1[3], x2[3], xu[3], xv[3], work[32], tol, *pm ;
   void *sfunc1, *sfunc2 ;
@@ -425,26 +360,8 @@ int main(int argc, char **argv)
 			   seg, sstr, nsegmax, &nseg, work) ;
   
   ssi_path_free_ends(nc, seg, sstr, nseg, ef, &nfree) ;
-  /* fprintf(stderr, "free ends:\n") ; */
-  /* for ( i = 0 ; i < nfree ; i ++ ) { */
-  /*   fprintf(stderr, "%d\n", ef[i]) ; */
-  /* } */
 
-  i = 0 ;
-  int j, ns ;
-  ns = 1 ;
-  while ( ns != 0 ) {
-    fprintf(stderr, "%d\n", i) ;
-    ns = order_segments(&(seg[i*sstr]), sstr, nseg-i, ef, &nfree) ;
-    i += ns ;
-  }
-  
-  ssi_path_free_ends(nc, seg, sstr, nseg, ef, &nfree) ;
-
-  fprintf(stderr, "free ends:\n") ;
-  for ( i = 0 ; i < nfree ; i ++ ) {
-    fprintf(stderr, "%d\n", ef[i]) ;
-  }
+  ssi_path_order_segments(seg, sstr, nseg, ef, &nfree, paths, &npth) ;
 
   output = fopen("points.dat", "w") ;
   
@@ -462,10 +379,25 @@ int main(int argc, char **argv)
   
   fclose(output) ;
   
-  /* qsort_r(seg, nseg, sstr*sizeof(int), compare_segments, NULL) ; */
-  
   output = fopen("segments.dat", "w") ;
   ssi_curve_write_segments(output, seg, sstr, nseg) ;
+  fclose(output) ;
+
+  /*write intersection curve(s) to Asymptote file*/
+  output = fopen("intersect.asy", "w") ;
+  fprintf(output, "import three ;\n\n") ;
+  fprintf(output, "size(100mm,0) ;\n\n") ;
+  fprintf(output, "path3 p ;\n\n") ;
+
+  for ( i = 0 ; i < npth ; i ++ ) {
+    ssi_bvh_path_fprintf(output, bvh1, c, cstr,
+			 &(seg[paths[i]*sstr]), sstr,
+			 paths[i+1] - paths[i],
+			 "p = ", "(%lg,%lg,%lg)", "--(%lg,%lg,%lg)",
+			 "--(%lg,%lg,%lg) ;\n") ;
+    fprintf(output, "draw(p) ;\n\n") ;
+  }
+
   fclose(output) ;
   
   return 0 ;

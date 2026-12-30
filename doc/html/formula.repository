@@ -25,3 +25,9 @@
 \_form#24=35x14:$\partial \mathbf{x}/\partial v$
 \_form#25=33x10:$\partial u'\partial u$
 \_form#26=39x14:$\partial u'/\partial u$
+\_form#27=50x11:$0\leq t \leq 1$
+\_form#28=9x6:$u$
+\_form#29=54x11:$0\leq u\leq 1$
+\_form#30=8x6:$v$
+\_form#31=53x11:$0\leq v\leq 1$
+\_form#32=24x14:$(u,v$
